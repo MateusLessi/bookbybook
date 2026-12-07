@@ -94,7 +94,7 @@ export function App() {
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <header className="topbar">
-        <h1 className="brand">Bookwave</h1>
+        <h1 className="brand">BookByBook</h1>
         <span className={`pill ${online ? 'pill--ok' : 'pill--off'}`} data-testid="network">
           {online ? 'Online' : 'Offline'}
         </span>

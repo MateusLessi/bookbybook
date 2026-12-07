@@ -1,4 +1,4 @@
-# Bookwave
+# BookByBook
 
 **An offline-first, local-first audiobook player for the files you already own.**
 Install it as a PWA on iOS, Android and desktop, listen without a connection, and (later) continue on another device right where you stopped. No subscription, no uploads of your audio.

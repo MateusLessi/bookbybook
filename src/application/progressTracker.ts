@@ -49,7 +49,7 @@ export class ProgressTracker {
     };
     // Serialise writes so an older position never overwrites a newer one.
     this.pending = this.pending.then(() => this.repo.save(state)).catch((error: unknown) => {
-      console.error('[bookwave] failed to persist progress', error);
+      console.error('[bookbybook] failed to persist progress', error);
     });
     return this.pending;
   }

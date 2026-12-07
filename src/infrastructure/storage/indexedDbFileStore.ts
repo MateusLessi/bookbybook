@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { DomainError } from '../../domain/errors';
 import type { FileStore } from '../../domain/ports';
-import type { BookwaveDatabase } from '../db/database';
+import type { BookByBookDatabase } from '../db/database';
 
 /**
  * Fallback for browsers without main-thread OPFS writes (e.g. iOS < 26).
@@ -12,7 +12,7 @@ import type { BookwaveDatabase } from '../db/database';
 export class IndexedDbFileStore implements FileStore {
   readonly backend = 'indexeddb' as const;
 
-  constructor(private readonly db: BookwaveDatabase) {}
+  constructor(private readonly db: BookByBookDatabase) {}
 
   async put(id: string, file: Blob): Promise<void> {
     try {

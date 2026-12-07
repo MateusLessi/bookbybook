@@ -12,7 +12,7 @@ test('import an MP3, play, pause, go offline (server stopped), reopen and resume
 
   // 1. Import
   await page.getByTestId('import-input').setInputFiles({
-    name: 'Bookwave Tests - Synthetic Tone.mp3',
+    name: 'BookByBook Tests - Synthetic Tone.mp3',
     mimeType: 'audio/mpeg',
     buffer: await import('node:fs/promises').then((fs) => fs.readFile(FIXTURE)),
   });

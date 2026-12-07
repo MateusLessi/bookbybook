@@ -20,7 +20,7 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
   session.metadata = new MediaMetadata({
     title: info.title,
     artist: info.artist ?? '',
-    album: 'Bookwave',
+    album: 'BookByBook',
     artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
   });
 

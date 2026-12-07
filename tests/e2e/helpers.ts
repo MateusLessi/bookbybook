@@ -19,7 +19,7 @@ export function storedPosition(page: Page): Promise<number | null> {
   return page.evaluate(
     () =>
       new Promise<number | null>((resolve, reject) => {
-        const req = indexedDB.open('bookwave');
+        const req = indexedDB.open('bookbybook');
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
           const db = req.result;

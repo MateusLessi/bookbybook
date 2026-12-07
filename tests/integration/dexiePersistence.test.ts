@@ -1,19 +1,19 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BookwaveDatabase } from '../../src/infrastructure/db/database';
+import { BookByBookDatabase } from '../../src/infrastructure/db/database';
 import { DexieLibraryRepository, DexiePlaybackRepository } from '../../src/infrastructure/db/dexieRepositories';
 import { IndexedDbFileStore } from '../../src/infrastructure/storage/indexedDbFileStore';
 import type { AudioFile, Book } from '../../src/domain/types';
 
-let db: BookwaveDatabase;
+let db: BookByBookDatabase;
 let n = 0;
 afterEach(async () => {
   db.close();
-  await BookwaveDatabase.delete(db.name);
+  await BookByBookDatabase.delete(db.name);
 });
 
 function open() {
-  db = new BookwaveDatabase(`test-${++n}`);
+  db = new BookByBookDatabase(`test-${++n}`);
   return db;
 }
 
@@ -45,7 +45,7 @@ describe('Dexie persistence (IndexedDB)', () => {
       bookId: 'b1', fileId: 'f1', positionSec: 1234.5, durationSec: 3600, playbackRate: 1.25, completed: false, updatedAt: 42,
     });
     first.close();
-    const reopened = new BookwaveDatabase(first.name);
+    const reopened = new BookByBookDatabase(first.name);
     db = reopened;
     expect(await new DexiePlaybackRepository(reopened).get('b1')).toMatchObject({ positionSec: 1234.5, playbackRate: 1.25 });
   });

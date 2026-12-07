@@ -1,4 +1,4 @@
-import { BookwaveDatabase } from '../infrastructure/db/database';
+import { BookByBookDatabase } from '../infrastructure/db/database';
 import { DexieLibraryRepository, DexiePlaybackRepository } from '../infrastructure/db/dexieRepositories';
 import { quickFingerprint } from '../infrastructure/storage/fingerprint';
 import { IndexedDbFileStore } from '../infrastructure/storage/indexedDbFileStore';
@@ -9,7 +9,7 @@ import type { Clock, FileStore } from '../domain/ports';
  * Composition root: the only place that knows which concrete adapters are used.
  * Swapping Dexie/OPFS for native storage later means changing this file only.
  */
-const db = new BookwaveDatabase();
+const db = new BookByBookDatabase();
 const clock: Clock = { now: () => Date.now() };
 
 // Note: the backend is chosen per device. A file stored with one backend is

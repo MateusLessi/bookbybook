@@ -5,7 +5,7 @@ import { DomainError } from '../../src/domain/errors';
 import { quickFingerprint } from '../../src/infrastructure/storage/fingerprint';
 import { FakeClock, InMemoryFileStore, InMemoryLibrary } from '../support/fakes';
 
-async function fixture(name = 'Bookwave Tests - Synthetic Tone.mp3') {
+async function fixture(name = 'BookByBook Tests - Synthetic Tone.mp3') {
   const bytes = await readFile(new URL('../fixtures/tone-90s.mp3', import.meta.url));
   return new File([bytes], name, { type: 'audio/mpeg' });
 }
@@ -25,7 +25,7 @@ describe('importAudioFile', () => {
   it('imports a valid MP3 as a book with one file', async () => {
     const d = deps();
     const { book, file } = await importAudioFile(await fixture(), d);
-    expect(book).toMatchObject({ title: 'Synthetic Tone', author: 'Bookwave Tests' });
+    expect(book).toMatchObject({ title: 'Synthetic Tone', author: 'BookByBook Tests' });
     expect(file).toMatchObject({ bookId: book.id, index: 0, mimeType: 'audio/mpeg' });
     expect(file.fingerprint).toMatch(/^qfp1:[0-9a-f]{64}$/);
     expect(d.files.blobs.get(file.id)?.size).toBe(file.sizeBytes);

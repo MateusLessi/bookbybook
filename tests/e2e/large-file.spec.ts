@@ -10,7 +10,7 @@ import { serveDist } from './staticServer';
  * Large-file check (Chromium only): ~3 h at 128 kbps ≈ 170 MB, generated on the
  * fly so no big binary lives in the repo. Skipped when ffmpeg is unavailable.
  */
-const LARGE = join(tmpdir(), 'bookwave-large-3h.mp3');
+const LARGE = join(tmpdir(), 'bookbybook-large-3h.mp3');
 const hasFfmpeg = (() => {
   try {
     execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
@@ -34,7 +34,7 @@ test('imports a ~170 MB MP3 into OPFS and seeks near the end', async ({ page }) 
 
   const started = Date.now();
   await page.getByTestId('import-input').setInputFiles(LARGE);
-  await expect(page.getByTestId('library')).toContainText('bookwave-large-3h', { timeout: 240_000 });
+  await expect(page.getByTestId('library')).toContainText('bookbybook-large-3h', { timeout: 240_000 });
   const importMs = Date.now() - started;
 
   // The OPFS copy must be byte-complete.

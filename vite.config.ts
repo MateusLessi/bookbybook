@@ -25,7 +25,7 @@ const CSP = [
 
 function contentSecurityPolicy(): Plugin {
   return {
-    name: 'bookwave-csp',
+    name: 'bookbybook-csp',
     apply: 'build',
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
@@ -48,8 +48,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: 'Bookwave',
-        short_name: 'Bookwave',
+        name: 'BookByBook',
+        short_name: 'BookByBook',
         description: 'Offline-first audiobook player for your own files.',
         lang: 'pt-BR',
         start_url: '/',

@@ -1,5 +1,5 @@
 {
-  "name": "bookwave",
+  "name": "bookbybook",
   "version": "0.0.1",
   "private": true,
   "description": "Offline-first, local-first audiobook player (Phase 0 proof of concept)",

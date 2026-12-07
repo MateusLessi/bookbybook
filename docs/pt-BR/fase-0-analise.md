@@ -1,4 +1,4 @@
-# Bookwave — Fase 0: análise, viabilidade e arquitetura
+# BookByBook — Fase 0: análise, viabilidade e arquitetura
 
 > Data da análise: 7 de dezembro de 2026. Versões de bibliotecas conferidas no registro npm nessa data.
 > Tudo o que aparece como **"validado"** foi executado de verdade neste ambiente (Linux, Google Chrome headless).
@@ -334,7 +334,7 @@ flowchart LR
 Adaptada da sua proposta, removendo pastas sem responsabilidade concreta:
 
 ```
-bookwave/
+bookbybook/
 ├── .github/workflows/ci.yml
 ├── docs/
 │   ├── adr/                 # decisões de arquitetura

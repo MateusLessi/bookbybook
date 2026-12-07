@@ -1,9 +1,9 @@
 import type { LibraryRepository, PlaybackRepository } from '../../domain/ports';
 import type { AudioFile, AudioFileId, Book, BookId, PlaybackState } from '../../domain/types';
-import type { BookwaveDatabase } from './database';
+import type { BookByBookDatabase } from './database';
 
 export class DexieLibraryRepository implements LibraryRepository {
-  constructor(private readonly db: BookwaveDatabase) {}
+  constructor(private readonly db: BookByBookDatabase) {}
 
   listBooks(): Promise<Book[]> {
     return this.db.books.orderBy('updatedAt').reverse().toArray();
@@ -42,7 +42,7 @@ export class DexieLibraryRepository implements LibraryRepository {
 }
 
 export class DexiePlaybackRepository implements PlaybackRepository {
-  constructor(private readonly db: BookwaveDatabase) {}
+  constructor(private readonly db: BookByBookDatabase) {}
 
   get(bookId: BookId): Promise<PlaybackState | undefined> {
     return this.db.playback.get(bookId);

@@ -7,13 +7,13 @@ export interface StoredBlob {
   blob: Blob;
 }
 
-export class BookwaveDatabase extends Dexie {
+export class BookByBookDatabase extends Dexie {
   books!: EntityTable<Book, 'id'>;
   audioFiles!: EntityTable<AudioFile, 'id'>;
   playback!: EntityTable<PlaybackState, 'bookId'>;
   blobs!: EntityTable<StoredBlob, 'id'>;
 
-  constructor(name = 'bookwave') {
+  constructor(name = 'bookbybook') {
     super(name);
     // Schema changes must add a new version() with an upgrade, never edit v1.
     this.version(1).stores({
