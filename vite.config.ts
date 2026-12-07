@@ -33,7 +33,14 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * Public base path. "/" locally; "/bookbybook/" on GitHub Pages (project site).
+ * Set with BASE_PATH at build time. Must start and end with "/".
+ */
+const base = process.env.BASE_PATH ?? '/';
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     contentSecurityPolicy(),
@@ -44,7 +51,7 @@ export default defineConfig({
       // and played through blob: URLs. The SW only precaches the app shell.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
       },
       manifest: {
@@ -52,15 +59,15 @@ export default defineConfig({
         short_name: 'BookByBook',
         description: 'Offline-first audiobook player for your own files.',
         lang: 'pt-BR',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#06395e',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

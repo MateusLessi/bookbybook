@@ -41,6 +41,10 @@ npm run preview      # serve the production build on http://localhost:4173
 
 Offline behaviour only exists in the production build (`build` + `preview`).
 
+## Deploy
+
+Every push to `main` builds with `BASE_PATH=/bookbybook/` and publishes to GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: **Settings → Pages → Source: GitHub Actions**. HTTPS is required for the service worker, and GitHub Pages provides it.
+
 ## Tests
 
 ```bash

@@ -95,7 +95,7 @@ export function App() {
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <header className="topbar">
         <h1 className="brand">
-          <img src="/icon-192.png" alt="" width={32} height={32} />
+          <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width={32} height={32} />
           BookByBook
         </h1>
         <span className={`pill ${online ? 'pill--ok' : 'pill--off'}`} data-testid="network">

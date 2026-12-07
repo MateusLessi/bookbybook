@@ -19,11 +19,20 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-/** Serves dist/ on an ephemeral port. `close()` really stops it (no network). */
+/**
+ * Serves dist/ on an ephemeral port under BASE_PATH (default "/"), like the
+ * production host would. `close()` really stops it (no network).
+ */
 export async function serveDist(port = 0): Promise<RunningServer> {
   const root = resolve('dist');
+  const base = process.env.BASE_PATH ?? '/';
   const server: Server = createServer(async (req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    const fullPath = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    if (!fullPath.startsWith(base)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const pathname = '/' + fullPath.slice(base.length);
     let file = normalize(join(root, pathname));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();
@@ -40,7 +49,7 @@ export async function serveDist(port = 0): Promise<RunningServer> {
   await new Promise<void>((ok) => server.listen(port, '127.0.0.1', ok));
   const { port: actual } = server.address() as AddressInfo;
   return {
-    url: `http://127.0.0.1:${actual}`,
+    url: `http://127.0.0.1:${actual}${base}`,
     close: () =>
       new Promise((ok) => {
         server.closeAllConnections();

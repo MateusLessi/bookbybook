@@ -21,7 +21,7 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
     title: info.title,
     artist: info.artist ?? '',
     album: 'BookByBook',
-    artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
+    artwork: [{ src: `${import.meta.env.BASE_URL}icon-512.png`, sizes: '512x512', type: 'image/png' }],
   });
 
   const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
