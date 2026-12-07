@@ -41,12 +41,14 @@
     --color-accent-ink: #1a0f00;
     --color-progress: #5fb0dc;
     --color-danger: #f2b8b5;
+    --logo-backdrop: #fff7e3;
   }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font); line-height: 1.45; }
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-6) var(--space-4); }
+.brand img { border-radius: 8px; background: var(--logo-backdrop, transparent); padding: 2px; }
 .brand { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
 .content { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 0 var(--space-6) 180px; display: grid; gap: var(--space-6); }
 h2 { font-size: 1.05rem; margin: 0; }
