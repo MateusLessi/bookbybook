@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/logo.png" alt="BookByBook logo" width="160" /></p>
+
 # BookByBook
 
 **An offline-first, local-first audiobook player for the files you already own.**
