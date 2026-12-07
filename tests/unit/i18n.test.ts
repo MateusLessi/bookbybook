@@ -14,7 +14,7 @@ describe('i18n', () => {
 
   it('interpolates variables and leaves unknown ones visible', () => {
     const t = createTranslator('en');
-    expect(t('library.progress', { percent: 40, time: '1:02' })).toBe('40% · stopped at 1:02');
+    expect(t('library.progress', { percent: 40, where: 'ch. 2 of 9' })).toBe('40% · ch. 2 of 9');
     expect(t('library.noResults')).toBe('No books match “{query}”.');
   });
 });

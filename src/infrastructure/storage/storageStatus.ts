@@ -37,3 +37,9 @@ export function formatBytes(bytes: number | null): string {
   }
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
+
+/** quota − usage, or null when the platform does not report it. */
+export async function availableBytes(): Promise<number | null> {
+  const { usageBytes, quotaBytes } = await readStorageStatus();
+  return usageBytes !== null && quotaBytes !== null ? Math.max(0, quotaBytes - usageBytes) : null;
+}

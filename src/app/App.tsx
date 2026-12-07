@@ -1,5 +1,6 @@
 import { HardDrive, Library, Settings as SettingsIcon, Upload, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { ImportDialog } from '../features/library/ImportDialog';
 import { LibraryScreen } from '../features/library/LibraryScreen';
 import { useLibrary } from '../features/library/libraryStore';
 import { FullPlayerSheet } from '../features/player/FullPlayerSheet';
@@ -53,7 +54,7 @@ export function App() {
     e.preventDefault();
     setDragging(false);
     const files = Array.from(e.dataTransfer.files);
-    if (files.length) void useLibrary.getState().importFiles(files);
+    useLibrary.getState().requestImport(files);
   };
 
   return (
@@ -103,6 +104,7 @@ export function App() {
       {!wide && <FullPlayerSheet />}
 
       <Toasts />
+      <ImportDialog />
       <audio ref={audioRef} data-testid="audio" className="hidden" />
 
       {dragging && (

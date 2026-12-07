@@ -24,6 +24,10 @@ const item = (
           updatedAt: opts.played,
         },
   totalSizeBytes: 0,
+  chapterCount: 1,
+  currentChapter: 0,
+  fraction: opts.played === undefined ? 0 : (opts.pos ?? 0) / 100,
+  totalDurationSec: 100,
 });
 
 const items = [

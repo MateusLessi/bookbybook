@@ -1,7 +1,7 @@
 import { BookOpen, Search, Trash2, Upload } from 'lucide-react';
-import { useId, useRef, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { filterLibrary, sortLibrary, type LibrarySort } from '../../application/library';
-import { formatClock, progressFraction } from '../../domain/progress';
+import { formatClock } from '../../domain/progress';
 import type { LibraryItem } from '../../domain/types';
 import { IconButton } from '../../ui/Button';
 import { Cover } from '../../ui/Cover';
@@ -10,6 +10,8 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { Skeleton } from '../../ui/Skeleton';
 import { usePlayer } from '../player/playerStore';
 import { useSettings } from '../settings/settingsStore';
+import { DeleteDialog } from './DeleteDialog';
+import { InstallHint } from './InstallHint';
 import { useLibrary } from './libraryStore';
 
 const SORTS: LibrarySort[] = ['recent', 'title', 'author', 'progress'];
@@ -18,7 +20,8 @@ const ACCEPTED_AUDIO = '.mp3,.m4a,.m4b,audio/mpeg,audio/mp4,audio/x-m4a,audio/x-
 export function LibraryScreen() {
   const t = useSettings((s) => s.t);
   const language = useSettings((s) => s.settings.language);
-  const { items, loaded, importing, query, sort, setQuery, setSort, importFiles } = useLibrary();
+  const { items, loaded, importing, query, sort, setQuery, setSort, requestImport } = useLibrary();
+  const [toDelete, setToDelete] = useState<LibraryItem | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
@@ -27,7 +30,7 @@ export function LibraryScreen() {
   const onInput = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = '';
-    if (files.length) void importFiles(files);
+    requestImport(files);
   };
 
   const importButton = (
@@ -55,6 +58,8 @@ export function LibraryScreen() {
         </h1>
         {importButton}
       </div>
+
+      <InstallHint />
 
       {items.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -109,37 +114,38 @@ export function LibraryScreen() {
           className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
         >
           {visible.map((item) => (
-            <LibraryCard key={item.work.id} item={item} />
+            <LibraryCard key={item.work.id} item={item} onDelete={setToDelete} />
           ))}
         </ul>
       )}
+      <DeleteDialog
+        item={toDelete}
+        onClose={() => {
+          setToDelete(null);
+        }}
+      />
     </section>
   );
 }
 
-function LibraryCard({ item }: { item: LibraryItem }) {
+function LibraryCard({ item, onDelete }: { item: LibraryItem; onDelete: (item: LibraryItem) => void }) {
   const t = useSettings((s) => s.t);
   const open = usePlayer((s) => s.open);
-  const remove = useLibrary((s) => s.remove);
-  const isCurrent = usePlayer((s) => s.current?.work.id === item.work.id);
-  const { work, progress } = item;
-  const fraction = progressFraction(progress?.positionSec ?? 0, progress?.durationSec ?? null);
-  const started = progress !== null && !progress.completed && progress.positionSec > 0;
+  const { work, progress, fraction, chapterCount, currentChapter } = item;
+  const started =
+    progress !== null && !progress.completed && (progress.positionSec > 0 || currentChapter > 0);
 
+  const where =
+    chapterCount > 1
+      ? t('library.chapterOf', { chapter: currentChapter + 1, total: chapterCount })
+      : formatClock(progress?.positionSec ?? 0);
   const status = progress?.completed
     ? t('library.completed')
-    : progress
-      ? t('library.progress', {
-          percent: Math.round(fraction * 100),
-          time: formatClock(progress.positionSec),
-        })
-      : t('library.notStarted');
-
-  const onDelete = async () => {
-    if (!window.confirm(t('library.deleteConfirm', { title: work.title }))) return;
-    if (isCurrent) await usePlayer.getState().close();
-    await remove(work.id);
-  };
+    : started
+      ? t('library.progress', { percent: Math.round(fraction * 100), where })
+      : chapterCount > 1
+        ? t('library.chapters', { count: chapterCount })
+        : t('library.notStarted');
 
   return (
     <li className="group flex min-w-0 flex-col gap-2">
@@ -164,7 +170,9 @@ function LibraryCard({ item }: { item: LibraryItem }) {
         </p>
         <IconButton
           label={t('library.deleteLabel', { title: work.title })}
-          onClick={() => void onDelete()}
+          onClick={() => {
+            onDelete(item);
+          }}
           className="size-9 text-muted"
         >
           <Trash2 size={16} aria-hidden="true" />

@@ -64,4 +64,11 @@ export interface LibraryItem {
   audioEdition: Edition | null;
   progress: PlaybackState | null;
   totalSizeBytes: number;
+  chapterCount: number;
+  /** Index of the chapter where the listener stopped (0 when not started). */
+  currentChapter: number;
+  /** Fraction (0..1) of the whole book, across chapters. */
+  fraction: number;
+  /** Sum of chapter durations, or null while some are unknown. */
+  totalDurationSec: number | null;
 }

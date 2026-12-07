@@ -6,6 +6,8 @@ export interface MediaSessionInfo {
   artworkUrl: string;
   skipBackSec: number;
   skipForwardSec: number;
+  onPreviousTrack?: () => void;
+  onNextTrack?: () => void;
 }
 
 /**
@@ -35,6 +37,9 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
     ],
     ['seekto', (d) => d.seekTime !== undefined && engine.seek(d.seekTime)],
   ];
+  // Headset double/triple-press and lock-screen track buttons → chapters.
+  if (info.onPreviousTrack) handlers.push(['previoustrack', info.onPreviousTrack]);
+  if (info.onNextTrack) handlers.push(['nexttrack', info.onNextTrack]);
   for (const [action, handler] of handlers) {
     try {
       session.setActionHandler(action, handler);

@@ -41,7 +41,7 @@ test('import an MP3, play, pause, go offline (server stopped), reopen and resume
   // 5. App shell comes from the service worker; library comes from IndexedDB
   await expect(page.getByTestId('network')).toHaveText('Offline');
   await expect(page.getByTestId('library')).toContainText('Synthetic Tone');
-  await expect(page.getByTestId('book-progress')).toContainText('parou em 0:3');
+  await expect(page.getByTestId('book-progress')).toContainText('· 0:3');
 
   // 6. Resume: starts ~2 s before the saved position and plays from OPFS
   await page.getByRole('button', { name: 'Continuar' }).click();

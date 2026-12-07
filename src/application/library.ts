@@ -1,3 +1,4 @@
+import { bookProgress, totalDuration } from '../domain/chapters';
 import type { FileStore, LibraryRepository, PlaybackRepository } from '../domain/ports';
 import type { LibraryItem, StorageBackend, WorkId } from '../domain/types';
 
@@ -18,11 +19,22 @@ export async function listLibrary(deps: Pick<LibraryDeps, 'library' | 'playback'
       const audioEdition = editions.find((e) => e.kind === 'audio') ?? null;
       const files = audioEdition ? await deps.library.filesOf(audioEdition.id) : [];
       const progress = audioEdition ? ((await deps.playback.get(audioEdition.id)) ?? null) : null;
+      const found = progress ? files.findIndex((f) => f.id === progress.fileId) : -1;
+      const currentChapter = Math.max(0, found);
+      const fraction = progress?.completed
+        ? 1
+        : progress && found >= 0
+          ? bookProgress(files, found, progress.positionSec)
+          : 0;
       return {
         work,
         audioEdition,
         progress,
         totalSizeBytes: files.reduce((sum, f) => sum + f.sizeBytes, 0),
+        chapterCount: files.length,
+        currentChapter,
+        fraction,
+        totalDurationSec: totalDuration(files),
       };
     }),
   );
@@ -31,12 +43,6 @@ export async function listLibrary(deps: Pick<LibraryDeps, 'library' | 'playback'
 /** Most recently played first; never-played works fall back to import date. */
 function lastActivity(item: LibraryItem): number {
   return item.progress?.updatedAt ?? item.work.createdAt;
-}
-
-function progressRatio(item: LibraryItem): number {
-  const p = item.progress;
-  if (!p?.durationSec) return 0;
-  return p.positionSec / p.durationSec;
 }
 
 export function sortLibrary(items: readonly LibraryItem[], sort: LibrarySort, locale: string): LibraryItem[] {
@@ -50,7 +56,7 @@ export function sortLibrary(items: readonly LibraryItem[], sort: LibrarySort, lo
     case 'author':
       return copy.sort((a, b) => collator.compare(a.work.author ?? '￿', b.work.author ?? '￿'));
     case 'progress':
-      return copy.sort((a, b) => progressRatio(b) - progressRatio(a));
+      return copy.sort((a, b) => b.fraction - a.fraction);
   }
 }
 

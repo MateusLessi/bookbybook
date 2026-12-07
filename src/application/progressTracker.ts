@@ -21,17 +21,28 @@ export class ProgressTracker {
     private readonly repo: PlaybackRepository,
     private readonly clock: Clock,
     private readonly editionId: EditionId,
-    private fileId: AudioFileId,
+    private readonly fileId: AudioFileId,
   ) {}
 
   /** Call on every `timeupdate`. Saves only when the interval elapsed. */
-  tick(positionSec: number, durationSec: number | null, playbackRate: number): Promise<void> {
+  tick(
+    positionSec: number,
+    durationSec: number | null,
+    playbackRate: number,
+    canComplete = true,
+  ): Promise<void> {
     if (this.clock.now() - this.lastSavedAt < SAVE_INTERVAL_MS) return this.pending;
-    return this.flush(positionSec, durationSec, playbackRate);
+    return this.flush(positionSec, durationSec, playbackRate, canComplete);
   }
 
   /** Forces a save (pause, seek, rate change, chapter change, page hidden). */
-  flush(positionSec: number, durationSec: number | null, playbackRate: number): Promise<void> {
+  /** `canComplete` is false for chapters that are not the last one of the book. */
+  flush(
+    positionSec: number,
+    durationSec: number | null,
+    playbackRate: number,
+    canComplete = true,
+  ): Promise<void> {
     const now = this.clock.now();
     if (positionSec === this.lastSavedPosition && now - this.lastSavedAt < SAVE_INTERVAL_MS) {
       return this.pending;
@@ -44,7 +55,7 @@ export class ProgressTracker {
       positionSec: Math.max(0, positionSec),
       durationSec,
       playbackRate: clampPlaybackRate(playbackRate),
-      completed: isCompleted(positionSec, durationSec),
+      completed: canComplete && isCompleted(positionSec, durationSec),
       updatedAt: now,
     };
     // Serialise writes so an older position never overwrites a newer one.
@@ -54,10 +65,5 @@ export class ProgressTracker {
         console.error('[bookbybook] failed to persist progress', error);
       });
     return this.pending;
-  }
-
-  switchFile(fileId: AudioFileId): void {
-    this.fileId = fileId;
-    this.lastSavedAt = Number.NEGATIVE_INFINITY;
   }
 }

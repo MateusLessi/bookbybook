@@ -1,35 +1,64 @@
 import { create } from 'zustand';
 import { container } from '../../app/container';
-import { importAudioFile } from '../../application/importAudio';
+import { importAudiobook, type ImportOptions } from '../../application/importAudio';
 import { deleteWork, listLibrary, type LibrarySort } from '../../application/library';
-import { DomainError } from '../../domain/errors';
+import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { LibraryItem, WorkId } from '../../domain/types';
-import { requestPersistentStorage } from '../../infrastructure/storage/storageStatus';
+import { probeDuration } from '../../infrastructure/audio/probeDuration';
+import { availableBytes, requestPersistentStorage } from '../../infrastructure/storage/storageStatus';
 
 export interface ImportFailure {
   name: string;
-  code: DomainError['code'] | 'generic';
+  code: DomainErrorCode | 'generic';
 }
+
+export type ImportMode = 'one-book' | 'separate';
 
 interface LibraryState {
   items: LibraryItem[];
   loaded: boolean;
   importing: boolean;
+  /** Files waiting for the user to choose "one book" vs "separate books". */
+  pendingImport: File[] | null;
   query: string;
   sort: LibrarySort;
   lastImport: { imported: number; failures: ImportFailure[] } | null;
   refresh: () => Promise<void>;
-  importFiles: (files: readonly File[]) => Promise<void>;
+  /** Entry point for file inputs and drag-and-drop. Several files → ask how to group them. */
+  requestImport: (files: readonly File[]) => void;
+  confirmImport: (mode: ImportMode, title: string) => Promise<void>;
+  cancelImport: () => void;
   remove: (workId: WorkId) => Promise<void>;
   setQuery: (query: string) => void;
   setSort: (sort: LibrarySort) => void;
   dismissImportResult: () => void;
 }
 
+const deps = () => ({
+  files: container.fileStore,
+  library: container.library,
+  clock: container.clock,
+  newId: container.newId,
+  fingerprint: container.fingerprint,
+});
+const options = (title?: string): ImportOptions => ({
+  probeDuration,
+  availableBytes,
+  ...(title ? { title } : {}),
+});
+
+function failureOf(error: unknown, fallbackName: string): ImportFailure {
+  if (!(error instanceof DomainError)) console.error(error);
+  return error instanceof DomainError
+    ? { name: error.fileName ?? fallbackName, code: error.code }
+    : { name: fallbackName, code: 'generic' };
+}
+
 export const useLibrary = create<LibraryState>((set, get) => ({
   items: [],
   loaded: false,
   importing: false,
+  pendingImport: null,
   query: '',
   sort: 'recent',
   lastImport: null,
@@ -39,30 +68,28 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     set({ items, loaded: true });
   },
 
-  async importFiles(files) {
-    set({ importing: true, lastImport: null });
-    let imported = 0;
-    const failures: ImportFailure[] = [];
-    for (const file of files) {
-      try {
-        await importAudioFile(file, {
-          files: container.fileStore,
-          library: container.library,
-          clock: container.clock,
-          newId: container.newId,
-          fingerprint: container.fingerprint,
-        });
-        imported++;
-      } catch (error) {
-        if (!(error instanceof DomainError)) console.error(error);
-        failures.push({ name: file.name, code: error instanceof DomainError ? error.code : 'generic' });
-      }
+  requestImport(files) {
+    if (files.length === 0) return;
+    if (files.length === 1) {
+      void runImport(set, get, [[...files]]);
+      return;
     }
-    // Ask for persistent storage right after the user stored something valuable.
-    if (imported > 0) await requestPersistentStorage();
-    await get().refresh();
-    set({ importing: false, lastImport: { imported, failures } });
+    set({ pendingImport: [...files] });
   },
+
+  async confirmImport(mode, title) {
+    const files = get().pendingImport;
+    set({ pendingImport: null });
+    if (!files) return;
+    await runImport(
+      set,
+      get,
+      mode === 'one-book' ? [files] : files.map((f) => [f]),
+      mode === 'one-book' ? title : undefined,
+    );
+  },
+
+  cancelImport: () => set({ pendingImport: null }),
 
   async remove(workId) {
     await deleteWork(workId, container);
@@ -73,3 +100,24 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   setSort: (sort) => set({ sort }),
   dismissImportResult: () => set({ lastImport: null }),
 }));
+
+type Set = (partial: Partial<LibraryState>) => void;
+type Get = () => LibraryState;
+
+async function runImport(set: Set, get: Get, groups: File[][], title?: string): Promise<void> {
+  set({ importing: true, lastImport: null });
+  let imported = 0;
+  const failures: ImportFailure[] = [];
+  for (const group of groups) {
+    try {
+      await importAudiobook(group, deps(), options(title));
+      imported++;
+    } catch (error) {
+      failures.push(failureOf(error, group[0]?.name ?? ''));
+    }
+  }
+  // Ask for persistent storage right after the user stored something valuable.
+  if (imported > 0) await requestPersistentStorage();
+  await get().refresh();
+  set({ importing: false, lastImport: { imported, failures } });
+}

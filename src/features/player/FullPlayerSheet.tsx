@@ -27,7 +27,7 @@ export function FullPlayerSheet() {
       aria-label={t('player.nowPlaying')}
       className="m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-ink backdrop:bg-black/40"
     >
-      <div className="mx-auto flex h-full max-w-md flex-col px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+      <div className="mx-auto flex h-full max-w-md flex-col overflow-y-auto px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
         <div className="flex items-center justify-between">
           <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
             <ChevronDown size={24} aria-hidden="true" />

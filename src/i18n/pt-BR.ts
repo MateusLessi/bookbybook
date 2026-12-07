@@ -24,7 +24,7 @@ export const ptBR = {
   'library.unknownAuthor': 'Autor desconhecido',
   'library.notStarted': 'Não iniciado',
   'library.completed': 'Concluído',
-  'library.progress': '{percent}% · parou em {time}',
+  'library.progress': '{percent}% · {where}',
   'library.play': 'Ouvir',
   'library.resume': 'Continuar',
   'library.delete': 'Excluir',
@@ -82,6 +82,27 @@ export const ptBR = {
   'settings.about': 'Sobre',
   'settings.aboutBody':
     'BookByBook é open source e funciona offline. Seus áudios nunca saem deste dispositivo.',
+  'common.cancel': 'Cancelar',
+  'common.close': 'Fechar',
+  'library.chapterOf': 'cap. {chapter} de {total}',
+  'library.chapters': '{count} capítulos',
+  'import.title': 'Importar {count} arquivos',
+  'import.oneBook': 'Um livro com capítulos',
+  'import.oneBookHint': 'Os {count} arquivos viram capítulos, na ordem abaixo.',
+  'import.separate': 'Livros separados',
+  'import.separateHint': 'Cada um dos {count} arquivos vira um livro.',
+  'import.bookTitle': 'Título do livro',
+  'import.order': 'Ordem dos capítulos',
+  'import.confirm': 'Importar',
+  'delete.title': 'Excluir livro',
+  'error.insufficient-space': 'Não há espaço livre suficiente no dispositivo para esses arquivos.',
+  'player.previousChapter': 'Capítulo anterior',
+  'player.nextChapter': 'Próximo capítulo',
+  'player.chapterOf': 'Capítulo {chapter} de {total}',
+  'player.chapters': 'Capítulos',
+  'install.title': 'Instale o BookByBook antes de importar',
+  'install.ios':
+    'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra pelo ícone e importe por lá: o app instalado guarda os arquivos separado do Safari.',
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { container } from '../../app/container';
 import { PlayerController } from '../../application/playerController';
-import { DomainError } from '../../domain/errors';
+import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { AudioEngine, AudioEngineSnapshot } from '../../domain/ports';
-import type { LibraryItem } from '../../domain/types';
+import type { AudioFile, LibraryItem } from '../../domain/types';
 import { bindMediaSession } from '../../infrastructure/audio/mediaSession';
 import { HtmlAudioEngine } from '../../infrastructure/audio/htmlAudioEngine';
 import { useLibrary } from '../library/libraryStore';
@@ -11,10 +11,17 @@ import { useSettings } from '../settings/settingsStore';
 
 const IDLE: AudioEngineSnapshot = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
 
+export interface ChapterInfo {
+  name: string;
+  durationSec: number | null;
+}
+
 interface PlayerState {
   current: LibraryItem | null;
   snapshot: AudioEngineSnapshot;
-  error: DomainError['code'] | 'generic' | null;
+  chapters: ChapterInfo[];
+  chapterIndex: number;
+  error: { code: DomainErrorCode | 'generic'; name: string } | null;
   expanded: boolean;
   attach: (audio: HTMLAudioElement) => () => void;
   open: (item: LibraryItem) => Promise<void>;
@@ -23,16 +30,32 @@ interface PlayerState {
   skip: (direction: -1 | 1) => void;
   seek: (positionSec: number) => void;
   setRate: (rate: number) => void;
+  previousChapter: () => Promise<void>;
+  nextChapter: () => Promise<void>;
+  goToChapter: (index: number) => Promise<void>;
   setExpanded: (expanded: boolean) => void;
+  dismissError: () => void;
 }
 
 let engine: AudioEngine | null = null;
 let controller: PlayerController | null = null;
 let unbindMediaSession: (() => void) | null = null;
 
+const toInfo = (files: readonly AudioFile[]): ChapterInfo[] =>
+  files.map((f) => ({ name: f.originalName.replace(/\.[^.]+$/, ''), durationSec: f.durationSec }));
+
+function errorOf(error: unknown): PlayerState['error'] {
+  if (!(error instanceof DomainError)) console.error(error);
+  return error instanceof DomainError
+    ? { code: error.code, name: error.fileName ?? '' }
+    : { code: 'generic', name: '' };
+}
+
 export const usePlayer = create<PlayerState>((set, get) => ({
   current: null,
   snapshot: IDLE,
+  chapters: [],
+  chapterIndex: 0,
   error: null,
   expanded: false,
 
@@ -47,9 +70,19 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         fileStoreFor: container.fileStoreFor,
         clock: container.clock,
       },
-      () => void useLibrary.getState().refresh(),
+      {
+        onProgressSaved: () => void useLibrary.getState().refresh(),
+        onChapterChange: (index, files) => {
+          set({ chapterIndex: index, chapters: toInfo(files) });
+        },
+        onError: (error) => {
+          set({ error: errorOf(error) });
+        },
+      },
     );
-    const refresh = () => set({ snapshot: e.snapshot() });
+    const refresh = () => {
+      set({ snapshot: e.snapshot() });
+    };
     const offs = (
       ['timeupdate', 'play', 'pause', 'seeked', 'ratechange', 'loadedmetadata', 'ended'] as const
     ).map((ev) => e.on(ev, refresh));
@@ -88,11 +121,17 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         artworkUrl: `${import.meta.env.BASE_URL}icon-512.png`,
         skipBackSec,
         skipForwardSec,
+        // Only for multi-chapter books: on some platforms track buttons replace the ±seconds ones.
+        ...(item.chapterCount > 1
+          ? {
+              onPreviousTrack: () => void get().previousChapter(),
+              onNextTrack: () => void get().nextChapter(),
+            }
+          : {}),
       });
       set({ current: item, snapshot: engine.snapshot() });
     } catch (error) {
-      if (!(error instanceof DomainError)) console.error(error);
-      set({ error: error instanceof DomainError ? error.code : 'generic' });
+      set({ error: errorOf(error) });
     }
   },
 
@@ -100,7 +139,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     await controller?.close();
     unbindMediaSession?.();
     unbindMediaSession = null;
-    set({ current: null, snapshot: IDLE, expanded: false });
+    set({ current: null, snapshot: IDLE, expanded: false, chapters: [], chapterIndex: 0 });
   },
 
   toggle() {
@@ -115,7 +154,30 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     engine.seek(engine.snapshot().positionSec + (direction < 0 ? -skipBackSec : skipForwardSec));
   },
 
+  async previousChapter() {
+    await guard(set, () => controller?.previous());
+  },
+  async nextChapter() {
+    await guard(set, () => controller?.next());
+  },
+  async goToChapter(index) {
+    await guard(set, () => controller?.goToChapter(index, { autoplay: true }));
+  },
+
   seek: (positionSec) => engine?.seek(positionSec),
   setRate: (rate) => engine?.setPlaybackRate(rate),
-  setExpanded: (expanded) => set({ expanded }),
+  setExpanded: (expanded) => {
+    set({ expanded });
+  },
+  dismissError: () => {
+    set({ error: null });
+  },
 }));
+
+async function guard(set: (p: Partial<PlayerState>) => void, action: () => Promise<void> | undefined) {
+  try {
+    await action();
+  } catch (error) {
+    set({ error: errorOf(error) });
+  }
+}

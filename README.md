@@ -11,7 +11,8 @@ Install it as a PWA on iOS, Android and desktop, listen without a connection, an
 
 ## Features (current)
 
-- Imports MP3/M4A/M4B files, validated by content (magic bytes), with duplicate detection.
+- Imports MP3/M4A/M4B files, validated by content (magic bytes), with duplicate detection and a free-space check.
+- Multi-file audiobooks: several files become one book with chapters (natural order), chapter navigation and automatic continuation.
 - Stores audio in the Origin Private File System by streaming (falls back to Blob in IndexedDB).
 - Plays through `HTMLAudioElement` with ±15/30 s, speed 0.5×–3× (pitch preserved), Media Session controls.
 - Saves progress every 5 s while playing and on pause/seek/rate change/page hide; resumes 2 s before the saved position.
@@ -74,7 +75,7 @@ Test audio is synthetic (generated sine tones). Never commit personal audiobooks
 
 - Not yet validated on physical devices (iPhone, Android tablet, Windows). See the compatibility checklist in the Phase 0 analysis.
 - Duplicate detection uses a fast fingerprint (size + first and last 1 MiB), not a full SHA-256.
-- One file per book; chapters, covers, bookmarks, sync and statistics are planned for later phases.
+- Chapters embedded inside a single M4B file are not read yet (Phase 3); covers, bookmarks, sync and statistics are planned for later phases.
 - Covers are generated placeholders; real artwork extraction is Phase 3.
 
 ## Roadmap

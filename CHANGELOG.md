@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Phase 2 (MVP): multi-file audiobooks — importing several files asks whether they are one book (chapters in natural file-name order, suggested title) or separate books; chapter list, previous/next chapter (also from headset/lock-screen track buttons on multi-chapter books), automatic continuation to the next chapter, whole-book progress.
+- Free-space check before importing; all-or-nothing import with rollback.
+- iPhone install guide shown in Safari tabs; in-app delete confirmation dialog.
 - Phase 1 foundation: responsive shell (bottom navigation, side navigation, mini player, full-screen player, side-by-side player on wide screens), library search and sort, storage screen, settings (theme, language, skip intervals, default speed), pt-BR/en i18n, keyboard shortcuts, drag-and-drop import.
 - Design tokens from the BookByBook brand (Tailwind CSS 4), light and dark themes.
 - Work → Edition data model with an IndexedDB migration from the Phase 0 schema (ADR 0005).

@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, RotateCw, Square } from 'lucide-react';
+import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react';
 import { formatClock, PLAYBACK_RATES as RATES } from '../../domain/progress';
 import { IconButton } from '../../ui/Button';
 import { Cover } from '../../ui/Cover';
@@ -10,9 +10,11 @@ import { usePlayer } from './playerStore';
 export function PlayerView({ className }: { className?: string }) {
   const t = useSettings((s) => s.t);
   const { skipBackSec, skipForwardSec } = useSettings((s) => s.settings);
-  const { current, snapshot: s, toggle, skip, seek, setRate, close } = usePlayer();
+  const { current, snapshot: s, toggle, skip, seek, setRate, close, chapters, chapterIndex } = usePlayer();
+  const { previousChapter, nextChapter, goToChapter } = usePlayer();
   if (!current) return null;
   const duration = s.durationSec ?? 0;
+  const multi = chapters.length > 1;
 
   return (
     <div className={cx('flex flex-col gap-5', className)}>
@@ -22,6 +24,12 @@ export function PlayerView({ className }: { className?: string }) {
           {current.work.title}
         </p>
         <p className="text-sm text-muted">{current.work.author ?? t('library.unknownAuthor')}</p>
+        {multi && (
+          <p className="mt-1 text-xs text-muted" data-testid="chapter">
+            {t('player.chapterOf', { chapter: chapterIndex + 1, total: chapters.length })}
+            {chapters[chapterIndex] ? ` · ${chapters[chapterIndex].name}` : ''}
+          </p>
+        )}
       </div>
 
       <div>
@@ -46,7 +54,12 @@ export function PlayerView({ className }: { className?: string }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-4">
+      <div className="flex items-center justify-center gap-2 sm:gap-4">
+        {multi && (
+          <IconButton label={t('player.previousChapter')} onClick={() => void previousChapter()}>
+            <SkipBack size={20} aria-hidden="true" />
+          </IconButton>
+        )}
         <IconButton label={t('player.back', { seconds: skipBackSec })} onClick={() => skip(-1)}>
           <RotateCcw size={22} aria-hidden="true" />
           <span className="sr-only">{skipBackSec}</span>
@@ -67,6 +80,15 @@ export function PlayerView({ className }: { className?: string }) {
         <IconButton label={t('player.forward', { seconds: skipForwardSec })} onClick={() => skip(1)}>
           <RotateCw size={22} aria-hidden="true" />
         </IconButton>
+        {multi && (
+          <IconButton
+            label={t('player.nextChapter')}
+            onClick={() => void nextChapter()}
+            disabled={chapterIndex >= chapters.length - 1}
+          >
+            <SkipForward size={20} aria-hidden="true" />
+          </IconButton>
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -88,6 +110,35 @@ export function PlayerView({ className }: { className?: string }) {
           <Square size={18} aria-hidden="true" />
         </IconButton>
       </div>
+
+      {multi && (
+        <details className="rounded-2xl border border-line">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {t('player.chapters')} ({chapters.length})
+          </summary>
+          <ol className="max-h-64 overflow-auto px-2 pb-2">
+            {chapters.map((c, i) => (
+              <li key={`${String(i)}-${c.name}`}>
+                <button
+                  type="button"
+                  onClick={() => void goToChapter(i)}
+                  aria-current={i === chapterIndex ? 'true' : undefined}
+                  className={cx(
+                    'flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm hover:bg-surface-2',
+                    i === chapterIndex && 'font-medium text-accent',
+                  )}
+                >
+                  <span className="w-6 shrink-0 text-right text-xs text-muted tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  {c.durationSec !== null && (
+                    <span className="text-xs text-muted tabular-nums">{formatClock(c.durationSec)}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </div>
   );
 }

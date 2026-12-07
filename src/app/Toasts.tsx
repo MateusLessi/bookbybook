@@ -11,6 +11,7 @@ export function Toasts() {
   const lastImport = useLibrary((s) => s.lastImport);
   const dismiss = useLibrary((s) => s.dismissImportResult);
   const playerError = usePlayer((s) => s.error);
+  const dismissPlayerError = usePlayer((s) => s.dismissError);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-30 flex flex-col items-center gap-2 px-4">
@@ -27,7 +28,7 @@ export function Toasts() {
               </p>
             ))}
           </div>
-          <IconButton label="OK" onClick={dismiss} className="size-8">
+          <IconButton label={t('common.close')} onClick={dismiss} className="size-8">
             <X size={16} aria-hidden="true" />
           </IconButton>
         </div>
@@ -35,9 +36,12 @@ export function Toasts() {
       {playerError && (
         <div
           role="alert"
-          className="pointer-events-auto max-w-lg rounded-2xl border border-danger bg-surface px-4 py-3 text-sm text-danger shadow-lg"
+          className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-2xl border border-danger bg-surface px-4 py-3 text-sm text-danger shadow-lg"
         >
-          {t(`error.${playerError}` as MessageKey, { name: '' })}
+          <p className="flex-1">{t(`error.${playerError.code}` as MessageKey, { name: playerError.name })}</p>
+          <IconButton label={t('common.close')} onClick={dismissPlayerError} className="size-8">
+            <X size={16} aria-hidden="true" />
+          </IconButton>
         </div>
       )}
     </div>
