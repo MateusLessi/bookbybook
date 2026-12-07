@@ -1,0 +1,69 @@
+# Bookwave
+
+**An offline-first, local-first audiobook player for the files you already own.**
+Install it as a PWA on iOS, Android and desktop, listen without a connection, and (later) continue on another device right where you stopped. No subscription, no uploads of your audio.
+
+> **Status: Phase 0 — proof of concept.** This is not a usable product yet. It validates the riskiest assumptions: importing large audio files, playing them, persisting progress, and resuming fully offline.
+
+## What the proof of concept does
+
+- Imports MP3/M4A/M4B files, validated by content (magic bytes), with duplicate detection.
+- Stores audio in the Origin Private File System by streaming (falls back to Blob in IndexedDB).
+- Plays through `HTMLAudioElement` with ±15/30 s, speed 0.5×–3× (pitch preserved), Media Session controls.
+- Saves progress every 5 s while playing and on pause/seek/rate change/page hide; resumes 2 s before the saved position.
+- Works offline after the first visit (service worker precaches the app shell).
+- Shows storage backend, persistence status and usage/quota.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React UI] --> APP[Application use cases]
+  APP --> DOMAIN[Domain rules + ports]
+  DOMAIN -. implemented by .-> INFRA[Dexie/IndexedDB · OPFS · HTMLAudioElement · Media Session]
+  SW[Service Worker] -. offline app shell .-> UI
+```
+
+Business rules (`src/domain`, `src/application`) do not depend on React, Dexie, OPFS or the DOM. See [`docs/adr`](docs/adr) for decisions and [`docs/pt-BR/fase-0-analise.md`](docs/pt-BR/fase-0-analise.md) (Portuguese) for the full Phase 0 analysis: feasibility per device, iOS limits, data model, storage and sync strategy, risks and backlog.
+
+## Getting started
+
+Requirements: Node.js 22+.
+
+```bash
+npm install
+npm run dev          # development server
+npm run build        # type-check + production build (with service worker)
+npm run preview      # serve the production build on http://localhost:4173
+```
+
+Offline behaviour only exists in the production build (`build` + `preview`).
+
+## Tests
+
+```bash
+npm test             # unit + integration (Vitest, fake-indexeddb)
+npx playwright install chromium
+npm run test:e2e     # builds, then runs Playwright E2E
+# or, with a locally installed Google Chrome:
+PW_CHANNEL=chrome npm run test:e2e
+```
+
+The E2E suite imports a synthetic MP3, plays it, pauses, **stops the HTTP server**, reloads offline and checks that playback resumes from the saved position. A second test checks progress is persisted periodically without relying on pause/unload events. A third imports a generated ~170 MB file (needs `ffmpeg`) and seeks near its end.
+
+Test audio is synthetic (generated sine tones). Never commit personal audiobooks.
+
+## Known limitations
+
+- Not yet validated on physical devices (iPhone, Android tablet, Windows). See the compatibility checklist in the Phase 0 analysis.
+- Duplicate detection uses a fast fingerprint (size + first and last 1 MiB), not a full SHA-256.
+- One file per book; chapters, covers, bookmarks, sync and statistics are planned for later phases.
+- No linting/formatting setup yet (Phase 1).
+
+## Roadmap
+
+Phase 1 foundation → Phase 2 MVP → Phase 3 chapters/metadata/bookmarks → Phase 4 optional sync (Supabase) → Phase 5 statistics → Phase 6 v1.0.
+
+## License
+
+[MIT](LICENSE)
