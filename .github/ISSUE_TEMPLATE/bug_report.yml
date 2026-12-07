@@ -1,0 +1,47 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **do not attach copyrighted audiobooks**. Use a public-domain or synthetic file to reproduce.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device / browser
+      options:
+        - iPhone / iPad (Safari or installed app)
+        - Android (Chrome or installed app)
+        - Windows (Chrome)
+        - Windows (Edge)
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OS and browser version
+      placeholder: e.g. iOS 26.1, Chrome 158
+  - type: dropdown
+    id: installed
+    attributes:
+      label: Installed as an app?
+      options: ['Yes', 'No, in a browser tab', 'Not sure']
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
