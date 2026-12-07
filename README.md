@@ -62,7 +62,7 @@ Test audio is synthetic (generated sine tones). Never commit personal audiobooks
 
 ## Roadmap
 
-Phase 1 foundation → Phase 2 MVP → Phase 3 chapters/metadata/bookmarks → Phase 4 optional sync (Supabase) → Phase 5 statistics → Phase 6 v1.0.
+Phase 1 foundation → Phase 2 MVP → Phase 3 chapters/metadata/bookmarks → Phase 3.5 read-along (open your own EPUB/PDF/TXT and switch between reading and listening at chapter level) → Phase 4 optional sync (Supabase) → Phase 5 statistics → Phase 6 v1.0.
 
 ## License
 

@@ -316,8 +316,9 @@ flowchart LR
 | 1. Fundação | Repo público, ESLint/Prettier, design tokens, layout responsivo, navegação, Dexie com migrações, PWA, CI | Pipeline verde; Lighthouse PWA instalável |
 | 2. MVP | Itens 1–12 do backlog | Uso diário real por 1 semana em pelo menos 2 dispositivos; release `v0.1.0` |
 | 3. Experiência | Capítulos, metadados, capas, marcadores, notas, sleep timer, M4A/M4B, busca | `v0.2.0` |
-| 4. Sync | Auth opcional, Postgres + RLS, outbox, HLC, conflitos | Teste E2E com dois contextos de navegador; `v0.3.0` |
-| 5. Estatísticas | Sessões, metas, calendário | `v0.4.0` |
+| 3.5. Ler e ouvir | Leitor de EPUB/PDF/TXT offline (arquivos do próprio usuário, sem DRM), modelo Obra → Edições (áudio e texto), sincronização por capítulo entre texto e áudio com correção manual, suporte a EPUB 3 Media Overlays | Trocar do áudio para o texto e cair no capítulo certo, offline, nos 3 aparelhos; `v0.3.0` (decidido em 07/12/2026, ver ADR 0005) |
+| 4. Sync | Auth opcional, Postgres + RLS, outbox, HLC, conflitos | Teste E2E com dois contextos de navegador; `v0.4.0` |
+| 5. Estatísticas | Sessões, metas, calendário | `v0.5.0` |
 | 6. Refinamento | A11y, performance, segurança, docs, demo | `v1.0.0` |
 
 **Checklist físico pendente da Fase 0 (precisa de você):**
