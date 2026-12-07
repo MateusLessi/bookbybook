@@ -29,8 +29,9 @@ test('imports a ~170 MB MP3 into OPFS and seeks near the end', async ({ page }) 
   }
   const size = statSync(LARGE).size;
   const server = await serveDist();
-  await page.goto(server.url);
-  await expect(page.getByTestId('storage-backend')).toHaveText('OPFS');
+  await page.goto(`${server.url}#/storage`);
+  await expect(page.getByTestId('storage-backend')).toContainText('OPFS');
+  await page.goto(`${server.url}#/library`);
 
   const started = Date.now();
   await page.getByTestId('import-input').setInputFiles(LARGE);
@@ -42,7 +43,7 @@ test('imports a ~170 MB MP3 into OPFS and seeks near the end', async ({ page }) 
     const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('audio');
     let total = 0;
     for await (const handle of dir.values()) {
-      if (handle.kind === 'file') total += (await (handle as FileSystemFileHandle).getFile()).size;
+      if (handle.kind === 'file') total += (await handle.getFile()).size;
     }
     return total;
   });
@@ -57,7 +58,10 @@ test('imports a ~170 MB MP3 into OPFS and seeks near the end', async ({ page }) 
   await expect.poll(() => audioTime(page)).toBeGreaterThan(3 * 3600 * 0.95);
   await expectPlaying(page);
 
-  test.info().annotations.push({ type: 'large-file', description: `${(size / 1e6).toFixed(0)} MB imported in ${importMs} ms` });
+  test.info().annotations.push({
+    type: 'large-file',
+    description: `${(size / 1e6).toFixed(0)} MB imported in ${importMs} ms`,
+  });
   console.log(`[large-file] ${(size / 1e6).toFixed(1)} MB imported in ${importMs} ms`);
   await server.close();
 });

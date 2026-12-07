@@ -3,6 +3,7 @@ import type { AudioEngine } from '../../domain/ports';
 export interface MediaSessionInfo {
   title: string;
   artist: string | null;
+  artworkUrl: string;
   skipBackSec: number;
   skipForwardSec: number;
 }
@@ -21,14 +22,17 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
     title: info.title,
     artist: info.artist ?? '',
     album: 'BookByBook',
-    artwork: [{ src: `${import.meta.env.BASE_URL}icon-512.png`, sizes: '512x512', type: 'image/png' }],
+    artwork: [{ src: info.artworkUrl, sizes: '512x512', type: 'image/png' }],
   });
 
   const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
     ['play', () => void engine.play()],
     ['pause', () => engine.pause()],
     ['seekbackward', (d) => engine.seek(engine.snapshot().positionSec - (d.seekOffset ?? info.skipBackSec))],
-    ['seekforward', (d) => engine.seek(engine.snapshot().positionSec + (d.seekOffset ?? info.skipForwardSec))],
+    [
+      'seekforward',
+      (d) => engine.seek(engine.snapshot().positionSec + (d.seekOffset ?? info.skipForwardSec)),
+    ],
     ['seekto', (d) => d.seekTime !== undefined && engine.seek(d.seekTime)],
   ];
   for (const [action, handler] of handlers) {

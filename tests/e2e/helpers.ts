@@ -20,11 +20,11 @@ export function storedPosition(page: Page): Promise<number | null> {
     () =>
       new Promise<number | null>((resolve, reject) => {
         const req = indexedDB.open('bookbybook');
-        req.onerror = () => reject(req.error);
+        req.onerror = () => reject(req.error ?? new Error('indexedDB.open failed'));
         req.onsuccess = () => {
           const db = req.result;
-          const tx = db.transaction('playback', 'readonly');
-          const all = tx.objectStore('playback').getAll();
+          const tx = db.transaction('playbackStates', 'readonly');
+          const all = tx.objectStore('playbackStates').getAll();
           all.onsuccess = () => {
             db.close();
             const rows = all.result as { positionSec: number }[];

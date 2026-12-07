@@ -22,11 +22,12 @@ function deps(): ImportDeps & { files: InMemoryFileStore; library: InMemoryLibra
 }
 
 describe('importAudioFile', () => {
-  it('imports a valid MP3 as a book with one file', async () => {
+  it('imports a valid MP3 as a work with one audio edition and one file', async () => {
     const d = deps();
-    const { book, file } = await importAudioFile(await fixture(), d);
-    expect(book).toMatchObject({ title: 'Synthetic Tone', author: 'BookByBook Tests' });
-    expect(file).toMatchObject({ bookId: book.id, index: 0, mimeType: 'audio/mpeg' });
+    const { work, edition, file } = await importAudioFile(await fixture(), d);
+    expect(work).toMatchObject({ title: 'Synthetic Tone', author: 'BookByBook Tests' });
+    expect(edition).toMatchObject({ workId: work.id, kind: 'audio' });
+    expect(file).toMatchObject({ editionId: edition.id, index: 0, mimeType: 'audio/mpeg' });
     expect(file.fingerprint).toMatch(/^qfp1:[0-9a-f]{64}$/);
     expect(d.files.blobs.get(file.id)?.size).toBe(file.sizeBytes);
   });
@@ -43,13 +44,15 @@ describe('importAudioFile', () => {
   it('detects duplicates by content, not by name', async () => {
     const d = deps();
     await importAudioFile(await fixture('a.mp3'), d);
-    await expect(importAudioFile(await fixture('renamed.mp3'), d)).rejects.toMatchObject({ code: 'duplicate' });
+    await expect(importAudioFile(await fixture('renamed.mp3'), d)).rejects.toMatchObject({
+      code: 'duplicate',
+    });
   });
 
-  it('does not create a book when storing the bytes fails (e.g. quota)', async () => {
+  it('does not create a work when storing the bytes fails (e.g. quota)', async () => {
     const d = deps();
     d.files.failWith = new DomainError('storage-full', 'full');
     await expect(importAudioFile(await fixture(), d)).rejects.toMatchObject({ code: 'storage-full' });
-    expect(d.library.books.size).toBe(0);
+    expect(d.library.works.size).toBe(0);
   });
 });

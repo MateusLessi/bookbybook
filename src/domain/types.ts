@@ -1,33 +1,46 @@
 /**
- * Domain model for the Phase 0 proof of concept.
+ * Domain model.
  *
- * The logical identity of a book (Book) is separate from the physical identity of
- * its files (AudioFile). A book may have several files (chapters); a file is
- * recognised across devices by its content fingerprint, not by its local id.
+ * A Work is the logical book ("Dom Casmurro"). It has one or more Editions:
+ * an audio edition (the audiobook files) and, from Phase 3.5, a text edition
+ * (EPUB/PDF/TXT). Each edition has its own files and its own position
+ * (see ADR 0005). Files are recognised across devices by their content
+ * fingerprint, never by their local id or name.
  */
 
-export type BookId = string;
+export type WorkId = string;
+export type EditionId = string;
 export type AudioFileId = string;
 
-export interface Book {
-  readonly id: BookId;
+export interface Work {
+  readonly id: WorkId;
   title: string;
   author: string | null;
+  description: string | null;
   createdAt: number;
   updatedAt: number;
+}
+
+export type EditionKind = 'audio' | 'text';
+
+export interface Edition {
+  readonly id: EditionId;
+  readonly workId: WorkId;
+  readonly kind: EditionKind;
+  createdAt: number;
 }
 
 export type StorageBackend = 'opfs' | 'indexeddb';
 
 export interface AudioFile {
   readonly id: AudioFileId;
-  readonly bookId: BookId;
-  /** Position of the file inside the book (chapter order), starting at 0. */
+  readonly editionId: EditionId;
+  /** Position of the file inside the edition (chapter order), starting at 0. */
   readonly index: number;
   readonly originalName: string;
   readonly mimeType: string;
   readonly sizeBytes: number;
-  /** Content fingerprint used for deduplication (see infrastructure/fingerprint). */
+  /** Content fingerprint used for deduplication (see infrastructure/storage/fingerprint). */
   readonly fingerprint: string;
   readonly storage: StorageBackend;
   durationSec: number | null;
@@ -35,7 +48,7 @@ export interface AudioFile {
 }
 
 export interface PlaybackState {
-  readonly bookId: BookId;
+  readonly editionId: EditionId;
   fileId: AudioFileId;
   positionSec: number;
   durationSec: number | null;
@@ -43,4 +56,12 @@ export interface PlaybackState {
   completed: boolean;
   /** Local wall-clock time of the last update (ms). Not trusted for cross-device ordering. */
   updatedAt: number;
+}
+
+/** A work as shown in the library: its audio edition and current progress. */
+export interface LibraryItem {
+  work: Work;
+  audioEdition: Edition | null;
+  progress: PlaybackState | null;
+  totalSizeBytes: number;
 }

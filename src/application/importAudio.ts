@@ -1,7 +1,7 @@
 import { detectAudioFormat, mimeTypeFor, SNIFF_BYTES, titleFromFileName } from '../domain/audioFormat';
 import { DomainError } from '../domain/errors';
 import type { Clock, FileStore, LibraryRepository } from '../domain/ports';
-import type { AudioFile, Book } from '../domain/types';
+import type { AudioFile, Edition, Work } from '../domain/types';
 
 export interface ImportDeps {
   files: FileStore;
@@ -12,13 +12,14 @@ export interface ImportDeps {
 }
 
 export interface ImportResult {
-  book: Book;
+  work: Work;
+  edition: Edition;
   file: AudioFile;
 }
 
 /**
- * Imports one audio file as a new book. (Grouping multiple files into one book
- * is Phase 3; the data model already supports it.)
+ * Imports one audio file as a new work with an audio edition. (Grouping
+ * several files into one edition is Phase 3; the data model supports it.)
  */
 export async function importAudioFile(input: File, deps: ImportDeps): Promise<ImportResult> {
   if (input.size === 0) throw new DomainError('empty-file', 'O arquivo está vazio.');
@@ -37,10 +38,11 @@ export async function importAudioFile(input: File, deps: ImportDeps): Promise<Im
 
   const now = deps.clock.now();
   const { title, author } = titleFromFileName(input.name);
-  const book: Book = { id: deps.newId(), title, author, createdAt: now, updatedAt: now };
+  const work: Work = { id: deps.newId(), title, author, description: null, createdAt: now, updatedAt: now };
+  const edition: Edition = { id: deps.newId(), workId: work.id, kind: 'audio', createdAt: now };
   const file: AudioFile = {
     id: deps.newId(),
-    bookId: book.id,
+    editionId: edition.id,
     index: 0,
     originalName: input.name,
     mimeType: mimeTypeFor(format),
@@ -52,13 +54,13 @@ export async function importAudioFile(input: File, deps: ImportDeps): Promise<Im
   };
 
   // Write bytes first, metadata second: if the copy fails (e.g. quota) we never
-  // leave a book in the library pointing to a file that does not exist.
+  // leave a work in the library pointing to a file that does not exist.
   await deps.files.put(file.id, input);
   try {
-    await deps.library.saveBookWithFiles(book, [file]);
+    await deps.library.saveImport(work, edition, [file]);
   } catch (error) {
     await deps.files.remove(file.id).catch(() => undefined);
     throw error;
   }
-  return { book, file };
+  return { work, edition, file };
 }

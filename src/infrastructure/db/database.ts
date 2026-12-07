@@ -1,5 +1,5 @@
-import Dexie, { type EntityTable } from 'dexie';
-import type { AudioFile, Book, PlaybackState } from '../../domain/types';
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
+import type { AudioFile, Edition, PlaybackState, Work } from '../../domain/types';
 
 /** Raw audio bytes, used only when OPFS is unavailable (fallback backend). */
 export interface StoredBlob {
@@ -7,20 +7,91 @@ export interface StoredBlob {
   blob: Blob;
 }
 
+export interface SettingRow {
+  key: string;
+  value: unknown;
+}
+
+/**
+ * Local database. Rules for schema changes:
+ * - never edit an existing version(); add a new one with an upgrade();
+ * - every upgrade has an integration test (tests/integration/migrations.test.ts).
+ */
 export class BookByBookDatabase extends Dexie {
-  books!: EntityTable<Book, 'id'>;
+  works!: EntityTable<Work, 'id'>;
+  editions!: EntityTable<Edition, 'id'>;
   audioFiles!: EntityTable<AudioFile, 'id'>;
-  playback!: EntityTable<PlaybackState, 'bookId'>;
+  playbackStates!: EntityTable<PlaybackState, 'editionId'>;
   blobs!: EntityTable<StoredBlob, 'id'>;
+  settings!: EntityTable<SettingRow, 'key'>;
 
   constructor(name = 'bookbybook') {
     super(name);
-    // Schema changes must add a new version() with an upgrade, never edit v1.
+
+    // v1 — Phase 0 proof of concept: one "book" per file.
     this.version(1).stores({
       books: 'id, title, updatedAt',
       audioFiles: 'id, bookId, &fingerprint, [bookId+index]',
       playback: 'bookId, updatedAt',
       blobs: 'id',
     });
+
+    // v2 — Work → Editions (ADR 0005). Progress moves to playbackStates, keyed by edition.
+    this.version(2)
+      .stores({
+        books: null,
+        playback: null,
+        works: 'id, title, updatedAt',
+        editions: 'id, workId, [workId+kind]',
+        audioFiles: 'id, editionId, &fingerprint, [editionId+index]',
+        playbackStates: 'editionId, updatedAt',
+        blobs: 'id',
+        settings: 'key',
+      })
+      .upgrade(migrateV1toV2);
+  }
+}
+
+interface V1Book {
+  id: string;
+  title: string;
+  author: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+interface V1Playback extends Omit<PlaybackState, 'editionId'> {
+  bookId: string;
+}
+
+/** Each v1 book becomes a Work (same id) with one audio Edition. */
+export async function migrateV1toV2(tx: Transaction): Promise<void> {
+  const books = await tx.table<V1Book, string>('books').toArray();
+  const editionByBook = new Map<string, string>();
+  for (const book of books) {
+    const editionId = crypto.randomUUID();
+    editionByBook.set(book.id, editionId);
+    await tx.table<Work, string>('works').add({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      description: null,
+      createdAt: book.createdAt,
+      updatedAt: book.updatedAt,
+    });
+    await tx
+      .table<Edition, string>('editions')
+      .add({ id: editionId, workId: book.id, kind: 'audio', createdAt: book.createdAt });
+  }
+  await tx
+    .table('audioFiles')
+    .toCollection()
+    .modify((file: Record<string, unknown>) => {
+      file.editionId = editionByBook.get(file.bookId as string);
+      delete file.bookId;
+    });
+  const oldProgress = await tx.table<V1Playback, string>('playback').toArray();
+  for (const { bookId, ...rest } of oldProgress) {
+    const editionId = editionByBook.get(bookId);
+    if (editionId) await tx.table<PlaybackState, string>('playbackStates').add({ ...rest, editionId });
   }
 }

@@ -1,6 +1,6 @@
 import { clampPlaybackRate, isCompleted } from '../domain/progress';
 import type { Clock, PlaybackRepository } from '../domain/ports';
-import type { AudioFileId, BookId, PlaybackState } from '../domain/types';
+import type { AudioFileId, EditionId, PlaybackState } from '../domain/types';
 
 export const SAVE_INTERVAL_MS = 5_000;
 
@@ -20,7 +20,7 @@ export class ProgressTracker {
   constructor(
     private readonly repo: PlaybackRepository,
     private readonly clock: Clock,
-    private readonly bookId: BookId,
+    private readonly editionId: EditionId,
     private fileId: AudioFileId,
   ) {}
 
@@ -39,7 +39,7 @@ export class ProgressTracker {
     this.lastSavedAt = now;
     this.lastSavedPosition = positionSec;
     const state: PlaybackState = {
-      bookId: this.bookId,
+      editionId: this.editionId,
       fileId: this.fileId,
       positionSec: Math.max(0, positionSec),
       durationSec,
@@ -48,9 +48,11 @@ export class ProgressTracker {
       updatedAt: now,
     };
     // Serialise writes so an older position never overwrites a newer one.
-    this.pending = this.pending.then(() => this.repo.save(state)).catch((error: unknown) => {
-      console.error('[bookbybook] failed to persist progress', error);
-    });
+    this.pending = this.pending
+      .then(() => this.repo.save(state))
+      .catch((error: unknown) => {
+        console.error('[bookbybook] failed to persist progress', error);
+      });
     return this.pending;
   }
 

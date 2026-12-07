@@ -57,6 +57,8 @@ export class OpfsFileStore implements FileStore {
 export function isOpfsWritableSupported(): boolean {
   return (
     typeof navigator !== 'undefined' &&
+    // `storage` is typed as always present, but it is missing in older/insecure contexts.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     typeof navigator.storage?.getDirectory === 'function' &&
     typeof FileSystemFileHandle !== 'undefined' &&
     'createWritable' in FileSystemFileHandle.prototype

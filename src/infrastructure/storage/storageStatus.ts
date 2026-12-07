@@ -21,6 +21,7 @@ export async function readStorageStatus(): Promise<StorageStatus> {
  * installed/engaged sites) and may be silently refused. Never assume success.
  */
 export async function requestPersistentStorage(): Promise<boolean> {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in older/insecure contexts
   if (typeof navigator === 'undefined' || !navigator.storage?.persist) return false;
   return navigator.storage.persist().catch(() => false);
 }

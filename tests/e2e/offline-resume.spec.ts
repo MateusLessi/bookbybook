@@ -5,7 +5,10 @@ import { serveDist } from './staticServer';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/tone-90s.mp3', import.meta.url));
 
-test('import an MP3, play, pause, go offline (server stopped), reopen and resume', async ({ page, context }) => {
+test('import an MP3, play, pause, go offline (server stopped), reopen and resume', async ({
+  page,
+  context,
+}) => {
   const server = await serveDist();
   await page.goto(server.url);
   await waitForServiceWorker(page);
@@ -22,7 +25,7 @@ test('import an MP3, play, pause, go offline (server stopped), reopen and resume
   // 2. Play, then skip forward 30 s with the player button
   await page.getByRole('button', { name: 'Ouvir' }).click();
   await expectPlaying(page);
-  await page.getByRole('button', { name: '+30s' }).click();
+  await page.getByRole('button', { name: 'Avançar 30 segundos' }).click();
   await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(30);
 
   // 3. Pause -> progress is flushed immediately
@@ -54,7 +57,7 @@ test('progress is saved periodically while playing, without relying on pause/pag
   await page.getByTestId('import-input').setInputFiles(FIXTURE);
   await page.getByRole('button', { name: 'Ouvir' }).click();
   await expectPlaying(page);
-  await page.getByRole('button', { name: '+30s' }).click();
+  await page.getByRole('button', { name: 'Avançar 30 segundos' }).click();
 
   // Keep playing (no pause, no navigation) and watch IndexedDB.
   await expect.poll(() => storedPosition(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(34);

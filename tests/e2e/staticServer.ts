@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 
@@ -26,7 +26,8 @@ export interface RunningServer {
 export async function serveDist(port = 0): Promise<RunningServer> {
   const root = resolve('dist');
   const base = process.env.BASE_PATH ?? '/';
-  const server: Server = createServer(async (req, res) => {
+  const server: Server = createServer((req, res) => void handle(req, res));
+  async function handle(req: IncomingMessage, res: ServerResponse) {
     const fullPath = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
     if (!fullPath.startsWith(base)) {
       res.writeHead(404).end();
@@ -45,7 +46,7 @@ export async function serveDist(port = 0): Promise<RunningServer> {
       'cache-control': 'no-cache',
     });
     createReadStream(file).pipe(res);
-  });
+  }
   await new Promise<void>((ok) => server.listen(port, '127.0.0.1', ok));
   const { port: actual } = server.address() as AddressInfo;
   return {

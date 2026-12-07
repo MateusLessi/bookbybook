@@ -1,9 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BookByBookDatabase } from '../../src/infrastructure/db/database';
-import { DexieLibraryRepository, DexiePlaybackRepository } from '../../src/infrastructure/db/dexieRepositories';
+import {
+  DexieLibraryRepository,
+  DexiePlaybackRepository,
+} from '../../src/infrastructure/db/dexieRepositories';
+import { DexieSettingsRepository } from '../../src/infrastructure/db/dexieSettingsRepository';
 import { IndexedDbFileStore } from '../../src/infrastructure/storage/indexedDbFileStore';
-import type { AudioFile, Book } from '../../src/domain/types';
+import type { AudioFile, Edition, PlaybackState, Work } from '../../src/domain/types';
 
 let db: BookByBookDatabase;
 let n = 0;
@@ -13,41 +17,62 @@ afterEach(async () => {
 });
 
 function open() {
-  db = new BookByBookDatabase(`test-${++n}`);
+  db = new BookByBookDatabase(`persist-${++n}`);
   return db;
 }
 
-const book: Book = { id: 'b1', title: 'T', author: null, createdAt: 1, updatedAt: 1 };
-const file = (id: string, index: number, fingerprint: string): AudioFile => ({
-  id, bookId: 'b1', index, originalName: `${id}.mp3`, mimeType: 'audio/mpeg', sizeBytes: 3,
-  fingerprint, storage: 'indexeddb', durationSec: null, createdAt: 1,
+const work: Work = { id: 'w1', title: 'T', author: null, description: null, createdAt: 1, updatedAt: 1 };
+const edition: Edition = { id: 'e1', workId: 'w1', kind: 'audio', createdAt: 1 };
+const file = (id: string, index: number, fingerprint: string, editionId = 'e1'): AudioFile => ({
+  id,
+  editionId,
+  index,
+  originalName: `${id}.mp3`,
+  mimeType: 'audio/mpeg',
+  sizeBytes: 3,
+  fingerprint,
+  storage: 'indexeddb',
+  durationSec: null,
+  createdAt: 1,
+});
+const progress = (editionId: string, positionSec: number): PlaybackState => ({
+  editionId,
+  fileId: 'f1',
+  positionSec,
+  durationSec: 3600,
+  playbackRate: 1.25,
+  completed: false,
+  updatedAt: 42,
 });
 
 describe('Dexie persistence (IndexedDB)', () => {
-  it('stores a book with ordered files and finds by fingerprint', async () => {
+  it('stores a work with its edition and ordered files; finds by fingerprint', async () => {
     const lib = new DexieLibraryRepository(open());
-    await lib.saveBookWithFiles(book, [file('f2', 1, 'h2'), file('f1', 0, 'h1')]);
-    expect((await lib.filesOf('b1')).map((f) => f.id)).toEqual(['f1', 'f2']);
+    await lib.saveImport(work, edition, [file('f2', 1, 'h2'), file('f1', 0, 'h1')]);
+    expect(await lib.editionsOf('w1')).toEqual([edition]);
+    expect((await lib.filesOf('e1')).map((f) => f.id)).toEqual(['f1', 'f2']);
     expect((await lib.findFileByFingerprint('h2'))?.id).toBe('f2');
   });
 
-  it('enforces unique fingerprints at the database level', async () => {
+  it('enforces unique fingerprints and rolls back the whole import', async () => {
     const lib = new DexieLibraryRepository(open());
-    await lib.saveBookWithFiles(book, [file('f1', 0, 'same')]);
-    await expect(lib.saveBookWithFiles({ ...book, id: 'b2' }, [{ ...file('f9', 0, 'same'), bookId: 'b2' }])).rejects.toThrow();
-    // The failed transaction must not leave a half-written book behind.
-    expect(await lib.getBook('b2')).toBeUndefined();
+    await lib.saveImport(work, edition, [file('f1', 0, 'same')]);
+    const w2 = { ...work, id: 'w2' };
+    const e2 = { ...edition, id: 'e2', workId: 'w2' };
+    await expect(lib.saveImport(w2, e2, [file('f9', 0, 'same', 'e2')])).rejects.toThrow();
+    expect(await lib.getWork('w2')).toBeUndefined();
+    expect(await lib.editionsOf('w2')).toEqual([]);
   });
 
   it('persists playback progress across database reopen (simulated app restart)', async () => {
     const first = open();
-    await new DexiePlaybackRepository(first).save({
-      bookId: 'b1', fileId: 'f1', positionSec: 1234.5, durationSec: 3600, playbackRate: 1.25, completed: false, updatedAt: 42,
-    });
+    await new DexiePlaybackRepository(first).save(progress('e1', 1234.5));
     first.close();
-    const reopened = new BookByBookDatabase(first.name);
-    db = reopened;
-    expect(await new DexiePlaybackRepository(reopened).get('b1')).toMatchObject({ positionSec: 1234.5, playbackRate: 1.25 });
+    db = new BookByBookDatabase(first.name);
+    expect(await new DexiePlaybackRepository(db).get('e1')).toMatchObject({
+      positionSec: 1234.5,
+      playbackRate: 1.25,
+    });
   });
 
   it('stores audio as Blob (not Base64) in the fallback file store', async () => {
@@ -60,13 +85,21 @@ describe('Dexie persistence (IndexedDB)', () => {
     expect(await store.get('f1')).toBeNull();
   });
 
-  it('deleting a book removes its files metadata and progress', async () => {
+  it('deleting a work removes its editions, file metadata and progress', async () => {
     const d = open();
     const lib = new DexieLibraryRepository(d);
-    await lib.saveBookWithFiles(book, [file('f1', 0, 'h1')]);
-    await new DexiePlaybackRepository(d).save({ bookId: 'b1', fileId: 'f1', positionSec: 1, durationSec: 3, playbackRate: 1, completed: false, updatedAt: 1 });
-    await lib.deleteBook('b1');
-    expect(await lib.filesOf('b1')).toEqual([]);
-    expect(await new DexiePlaybackRepository(d).get('b1')).toBeUndefined();
+    await lib.saveImport(work, edition, [file('f1', 0, 'h1')]);
+    await new DexiePlaybackRepository(d).save(progress('e1', 1));
+    await lib.deleteWork('w1');
+    expect(await lib.getWork('w1')).toBeUndefined();
+    expect(await lib.editionsOf('w1')).toEqual([]);
+    expect(await lib.filesOf('e1')).toEqual([]);
+    expect(await new DexiePlaybackRepository(d).get('e1')).toBeUndefined();
+  });
+
+  it('round-trips settings', async () => {
+    const repo = new DexieSettingsRepository(open());
+    await repo.save({ theme: 'dark', skipBackSec: 10 });
+    expect(await repo.load()).toEqual({ theme: 'dark', skipBackSec: 10 });
   });
 });

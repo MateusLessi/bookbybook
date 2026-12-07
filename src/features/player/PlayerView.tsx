@@ -1,0 +1,93 @@
+import { Pause, Play, RotateCcw, RotateCw, Square } from 'lucide-react';
+import { formatClock, PLAYBACK_RATES as RATES } from '../../domain/progress';
+import { IconButton } from '../../ui/Button';
+import { Cover } from '../../ui/Cover';
+import { cx } from '../../ui/cx';
+import { useSettings } from '../settings/settingsStore';
+import { usePlayer } from './playerStore';
+
+/** Full player content, used in the tablet/desktop side panel and the mobile full-screen sheet. */
+export function PlayerView({ className }: { className?: string }) {
+  const t = useSettings((s) => s.t);
+  const { skipBackSec, skipForwardSec } = useSettings((s) => s.settings);
+  const { current, snapshot: s, toggle, skip, seek, setRate, close } = usePlayer();
+  if (!current) return null;
+  const duration = s.durationSec ?? 0;
+
+  return (
+    <div className={cx('flex flex-col gap-5', className)}>
+      <Cover title={current.work.title} size="lg" className="mx-auto w-full max-w-72" />
+      <div className="text-center">
+        <p className="font-display text-xl" data-testid="now-playing">
+          {current.work.title}
+        </p>
+        <p className="text-sm text-muted">{current.work.author ?? t('library.unknownAuthor')}</p>
+      </div>
+
+      <div>
+        <input
+          type="range"
+          className="w-full"
+          min={0}
+          max={duration || 0}
+          step={1}
+          value={Math.min(s.positionSec, duration)}
+          onChange={(e) => seek(Number(e.target.value))}
+          aria-label={t('player.position')}
+          aria-valuetext={t('player.positionText', {
+            elapsed: formatClock(s.positionSec),
+            total: formatClock(duration),
+          })}
+        />
+        <div className="flex justify-between text-xs text-muted tabular-nums">
+          <span data-testid="elapsed">{formatClock(s.positionSec)}</span>
+          <span>{formatClock(duration)}</span>
+          <span>{t('player.remaining', { time: formatClock(duration - s.positionSec) })}</span>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center gap-4">
+        <IconButton label={t('player.back', { seconds: skipBackSec })} onClick={() => skip(-1)}>
+          <RotateCcw size={22} aria-hidden="true" />
+          <span className="sr-only">{skipBackSec}</span>
+        </IconButton>
+        <IconButton
+          label={s.playing ? t('player.pause') : t('player.play')}
+          onClick={toggle}
+          variant="primary"
+          size="lg"
+          data-testid="play-toggle"
+        >
+          {s.playing ? (
+            <Pause size={28} aria-hidden="true" />
+          ) : (
+            <Play size={28} aria-hidden="true" className="translate-x-0.5" />
+          )}
+        </IconButton>
+        <IconButton label={t('player.forward', { seconds: skipForwardSec })} onClick={() => skip(1)}>
+          <RotateCw size={22} aria-hidden="true" />
+        </IconButton>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm text-muted">
+          {t('player.speed')}
+          <select
+            value={RATES.includes(s.playbackRate) ? s.playbackRate : 1}
+            onChange={(e) => setRate(Number(e.target.value))}
+            className="min-h-11 rounded-full border border-line bg-surface px-3 text-ink"
+          >
+            {RATES.map((r) => (
+              <option key={r} value={r}>
+                {r}×
+              </option>
+            ))}
+          </select>
+        </label>
+        <IconButton label={t('player.close')} onClick={() => void close()} className="text-muted">
+          <Square size={18} aria-hidden="true" />
+        </IconButton>
+      </div>
+    </div>
+  );
+}

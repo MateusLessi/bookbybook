@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clampPlaybackRate, formatClock, isCompleted, progressFraction, resumePosition, RESUME_REWIND_SEC } from '../../src/domain/progress';
+import {
+  clampPlaybackRate,
+  formatClock,
+  isCompleted,
+  progressFraction,
+  resumePosition,
+  RESUME_REWIND_SEC,
+} from '../../src/domain/progress';
 
 describe('progressFraction', () => {
   it('returns 0 when duration is unknown or invalid', () => {
@@ -16,7 +23,9 @@ describe('progressFraction', () => {
 
 describe('resumePosition', () => {
   it('rewinds a little so the listener regains context', () => {
-    expect(resumePosition({ positionSec: 100, durationSec: 600, completed: false })).toBe(100 - RESUME_REWIND_SEC);
+    expect(resumePosition({ positionSec: 100, durationSec: 600, completed: false })).toBe(
+      100 - RESUME_REWIND_SEC,
+    );
   });
   it('never goes below zero', () => {
     expect(resumePosition({ positionSec: 1, durationSec: 600, completed: false })).toBe(0);

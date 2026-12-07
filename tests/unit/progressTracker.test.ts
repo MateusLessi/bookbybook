@@ -55,7 +55,12 @@ describe('ProgressTracker', () => {
 
   it('does not reject when the repository fails', async () => {
     const clock = new FakeClock();
-    const tracker = new ProgressTracker({ get: async () => undefined, save: async () => Promise.reject(new Error('disk')) }, clock, 'b', 'f');
+    const tracker = new ProgressTracker(
+      { get: async () => undefined, save: async () => Promise.reject(new Error('disk')) },
+      clock,
+      'b',
+      'f',
+    );
     const original = console.error;
     console.error = () => undefined;
     await expect(tracker.flush(1, 10, 1)).resolves.toBeUndefined();

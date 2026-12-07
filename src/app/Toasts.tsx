@@ -1,0 +1,45 @@
+import { X } from 'lucide-react';
+import { useLibrary } from '../features/library/libraryStore';
+import { usePlayer } from '../features/player/playerStore';
+import { useSettings } from '../features/settings/settingsStore';
+import type { MessageKey } from '../i18n/translate';
+import { IconButton } from '../ui/Button';
+
+/** Import results and player errors. role=status/alert so screen readers announce them. */
+export function Toasts() {
+  const t = useSettings((s) => s.t);
+  const lastImport = useLibrary((s) => s.lastImport);
+  const dismiss = useLibrary((s) => s.dismissImportResult);
+  const playerError = usePlayer((s) => s.error);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-30 flex flex-col items-center gap-2 px-4">
+      {lastImport && (
+        <div
+          role="status"
+          className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm shadow-lg"
+        >
+          <div className="flex-1">
+            {lastImport.imported > 0 && <p>{t('library.importDone', { count: lastImport.imported })}</p>}
+            {lastImport.failures.map((f) => (
+              <p key={f.name} className="text-danger">
+                {t(`error.${f.code}` as MessageKey, { name: f.name })}
+              </p>
+            ))}
+          </div>
+          <IconButton label="OK" onClick={dismiss} className="size-8">
+            <X size={16} aria-hidden="true" />
+          </IconButton>
+        </div>
+      )}
+      {playerError && (
+        <div
+          role="alert"
+          className="pointer-events-auto max-w-lg rounded-2xl border border-danger bg-surface px-4 py-3 text-sm text-danger shadow-lg"
+        >
+          {t(`error.${playerError}` as MessageKey, { name: '' })}
+        </div>
+      )}
+    </div>
+  );
+}

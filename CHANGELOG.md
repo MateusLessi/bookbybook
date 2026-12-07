@@ -5,5 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Phase 1 foundation: responsive shell (bottom navigation, side navigation, mini player, full-screen player, side-by-side player on wide screens), library search and sort, storage screen, settings (theme, language, skip intervals, default speed), pt-BR/en i18n, keyboard shortcuts, drag-and-drop import.
+- Design tokens from the BookByBook brand (Tailwind CSS 4), light and dark themes.
+- Work → Edition data model with an IndexedDB migration from the Phase 0 schema (ADR 0005).
+- ESLint (strict, type-checked, layer boundaries), Prettier, Dependabot, issue/PR templates, CONTRIBUTING and SECURITY.
+- GitHub Pages deployment.
 - Phase 0 proof of concept: MP3/M4A import with content validation, OPFS storage with IndexedDB fallback, playback with Media Session, periodic progress persistence, offline resume.
 - Phase 0 analysis (pt-BR) and ADRs 0001–0004.

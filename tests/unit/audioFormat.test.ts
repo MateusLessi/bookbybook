@@ -11,7 +11,9 @@ describe('detectAudioFormat', () => {
     expect(detectAudioFormat(bytes(0xff, 0xfb, 0x90, 0x00))).toBe('mp3');
   });
   it('detects M4A/M4B (ISO BMFF ftyp box)', () => {
-    expect(detectAudioFormat(bytes(0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x42, 0x20))).toBe('mp4-audio');
+    expect(detectAudioFormat(bytes(0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x42, 0x20))).toBe(
+      'mp4-audio',
+    );
   });
   it('rejects anything else, regardless of file name', () => {
     expect(detectAudioFormat(bytes(0x3c, 0x73, 0x63, 0x72))).toBeNull(); // "<scr"
@@ -22,7 +24,10 @@ describe('detectAudioFormat', () => {
 
 describe('titleFromFileName', () => {
   it('splits "Author - Title"', () => {
-    expect(titleFromFileName('Machado de Assis - Dom Casmurro.mp3')).toEqual({ author: 'Machado de Assis', title: 'Dom Casmurro' });
+    expect(titleFromFileName('Machado de Assis - Dom Casmurro.mp3')).toEqual({
+      author: 'Machado de Assis',
+      title: 'Dom Casmurro',
+    });
   });
   it('falls back to the base name', () => {
     expect(titleFromFileName('capitulo_01.mp3')).toEqual({ author: null, title: 'capitulo 01' });

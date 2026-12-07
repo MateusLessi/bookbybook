@@ -32,7 +32,10 @@ export function mimeTypeFor(format: AudioFormat): string {
 
 /** "Some Author - The Title.mp3" -> { title: "The Title", author: "Some Author" } */
 export function titleFromFileName(fileName: string): { title: string; author: string | null } {
-  const base = fileName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+  const base = fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_]+/g, ' ')
+    .trim();
   const parts = base.split(/\s+-\s+/);
   if (parts.length >= 2 && parts[0] && parts[1]) {
     return { author: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };

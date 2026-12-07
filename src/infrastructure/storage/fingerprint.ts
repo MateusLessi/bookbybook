@@ -11,7 +11,8 @@ const SAMPLE_BYTES = 1024 * 1024; // 1 MiB
  */
 export async function quickFingerprint(file: Blob): Promise<string> {
   const head = file.slice(0, SAMPLE_BYTES);
-  const tail = file.size > SAMPLE_BYTES ? file.slice(Math.max(SAMPLE_BYTES, file.size - SAMPLE_BYTES)) : new Blob();
+  const tail =
+    file.size > SAMPLE_BYTES ? file.slice(Math.max(SAMPLE_BYTES, file.size - SAMPLE_BYTES)) : new Blob();
   const sizePrefix = new TextEncoder().encode(`${file.size}:`);
   const data = await new Blob([sizePrefix, head, tail]).arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', data);

@@ -1,5 +1,5 @@
 import type { Clock, FileStore, LibraryRepository, PlaybackRepository } from '../../src/domain/ports';
-import type { AudioFile, Book, PlaybackState } from '../../src/domain/types';
+import type { AudioFile, Edition, PlaybackState, Work } from '../../src/domain/types';
 
 export class FakeClock implements Clock {
   constructor(public time = 1_000_000) {}
@@ -13,13 +13,13 @@ export class FakeClock implements Clock {
 
 export class InMemoryPlaybackRepository implements PlaybackRepository {
   readonly saves: PlaybackState[] = [];
-  private readonly states = new Map<string, PlaybackState>();
-  async get(bookId: string) {
-    return this.states.get(bookId);
+  readonly states = new Map<string, PlaybackState>();
+  async get(editionId: string) {
+    return this.states.get(editionId);
   }
   async save(state: PlaybackState) {
     this.saves.push(state);
-    this.states.set(state.bookId, state);
+    this.states.set(state.editionId, state);
   }
 }
 
@@ -40,29 +40,40 @@ export class InMemoryFileStore implements FileStore {
 }
 
 export class InMemoryLibrary implements LibraryRepository {
-  readonly books = new Map<string, Book>();
+  readonly works = new Map<string, Work>();
+  readonly editions = new Map<string, Edition>();
   readonly files = new Map<string, AudioFile>();
-  async listBooks() {
-    return [...this.books.values()];
+  async listWorks() {
+    return [...this.works.values()];
   }
-  async getBook(id: string) {
-    return this.books.get(id);
+  async getWork(id: string) {
+    return this.works.get(id);
   }
-  async filesOf(bookId: string) {
-    return [...this.files.values()].filter((f) => f.bookId === bookId).sort((a, b) => a.index - b.index);
+  async editionsOf(workId: string) {
+    return [...this.editions.values()].filter((e) => e.workId === workId);
+  }
+  async filesOf(editionId: string) {
+    return [...this.files.values()]
+      .filter((f) => f.editionId === editionId)
+      .sort((a, b) => a.index - b.index);
   }
   async findFileByFingerprint(fp: string) {
     return [...this.files.values()].find((f) => f.fingerprint === fp);
   }
-  async saveBookWithFiles(book: Book, files: AudioFile[]) {
-    this.books.set(book.id, book);
+  async saveImport(work: Work, edition: Edition, files: AudioFile[]) {
+    this.works.set(work.id, work);
+    this.editions.set(edition.id, edition);
     files.forEach((f) => this.files.set(f.id, f));
   }
   async updateFileDuration(id: string, durationSec: number) {
     const f = this.files.get(id);
     if (f) f.durationSec = durationSec;
   }
-  async deleteBook(id: string) {
-    this.books.delete(id);
+  async deleteWork(id: string) {
+    for (const e of await this.editionsOf(id)) {
+      for (const f of await this.filesOf(e.id)) this.files.delete(f.id);
+      this.editions.delete(e.id);
+    }
+    this.works.delete(id);
   }
 }

@@ -2,6 +2,8 @@ import type { PlaybackState } from './types';
 
 export const MIN_PLAYBACK_RATE = 0.5;
 export const MAX_PLAYBACK_RATE = 3;
+/** Speeds offered in the UI. */
+export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 /** Seconds rewound when resuming, so the listener regains context. */
 export const RESUME_REWIND_SEC = 2;
 /** A book counts as completed when the remaining time is below this threshold. */
@@ -32,10 +34,13 @@ export function isCompleted(positionSec: number, durationSec: number | null): bo
  * - Completed books restart from the beginning.
  * - Otherwise rewind a little (never below 0, never past the end).
  */
-export function resumePosition(state: Pick<PlaybackState, 'positionSec' | 'durationSec' | 'completed'>): number {
+export function resumePosition(
+  state: Pick<PlaybackState, 'positionSec' | 'durationSec' | 'completed'>,
+): number {
   if (state.completed) return 0;
   const target = state.positionSec - RESUME_REWIND_SEC;
-  const max = state.durationSec !== null && state.durationSec > 0 ? state.durationSec : Number.POSITIVE_INFINITY;
+  const max =
+    state.durationSec !== null && state.durationSec > 0 ? state.durationSec : Number.POSITIVE_INFINITY;
   return clamp(target, 0, max);
 }
 

@@ -1,4 +1,13 @@
-import type { AudioFile, AudioFileId, Book, BookId, PlaybackState, StorageBackend } from './types';
+import type {
+  AudioFile,
+  AudioFileId,
+  Edition,
+  EditionId,
+  PlaybackState,
+  StorageBackend,
+  Work,
+  WorkId,
+} from './types';
 
 /**
  * Ports (interfaces) the application depends on. Concrete adapters live in
@@ -16,17 +25,20 @@ export interface FileStore {
 }
 
 export interface LibraryRepository {
-  listBooks(): Promise<Book[]>;
-  getBook(id: BookId): Promise<Book | undefined>;
-  filesOf(bookId: BookId): Promise<AudioFile[]>;
+  listWorks(): Promise<Work[]>;
+  getWork(id: WorkId): Promise<Work | undefined>;
+  editionsOf(workId: WorkId): Promise<Edition[]>;
+  filesOf(editionId: EditionId): Promise<AudioFile[]>;
   findFileByFingerprint(fingerprint: string): Promise<AudioFile | undefined>;
-  saveBookWithFiles(book: Book, files: AudioFile[]): Promise<void>;
+  /** Atomically stores a new work with its audio edition and files. */
+  saveImport(work: Work, edition: Edition, files: AudioFile[]): Promise<void>;
   updateFileDuration(id: AudioFileId, durationSec: number): Promise<void>;
-  deleteBook(id: BookId): Promise<void>;
+  /** Deletes the work, its editions, file metadata and progress. */
+  deleteWork(id: WorkId): Promise<void>;
 }
 
 export interface PlaybackRepository {
-  get(bookId: BookId): Promise<PlaybackState | undefined>;
+  get(editionId: EditionId): Promise<PlaybackState | undefined>;
   save(state: PlaybackState): Promise<void>;
 }
 
@@ -41,7 +53,8 @@ export interface AudioEngineSnapshot {
   playbackRate: number;
 }
 
-export type AudioEngineEvent = 'timeupdate' | 'play' | 'pause' | 'seeked' | 'ratechange' | 'loadedmetadata' | 'ended' | 'error';
+export type AudioEngineEvent =
+  'timeupdate' | 'play' | 'pause' | 'seeked' | 'ratechange' | 'loadedmetadata' | 'ended' | 'error';
 
 /** Abstraction over the platform player (HTMLMediaElement today, native later). */
 export interface AudioEngine {
@@ -53,4 +66,9 @@ export interface AudioEngine {
   setPlaybackRate(rate: number): void;
   snapshot(): AudioEngineSnapshot;
   on(event: AudioEngineEvent, listener: () => void): () => void;
+}
+
+export interface SettingsRepository {
+  load(): Promise<Partial<Record<string, unknown>>>;
+  save(values: Record<string, unknown>): Promise<void>;
 }
