@@ -184,5 +184,19 @@ describe('PlayerController', () => {
       await controller.goToChapter(1);
       expect(engine.state.playbackRate).toBe(1.75);
     });
+
+    it('jumps to a bookmark in another chapter or seeks within the current one', async () => {
+      const { engine, edition, controller } = await setup(true, 3);
+      await controller.open(edition, { autoplay: false, defaultRate: 1 });
+      await controller.jumpTo('f2', 42, { autoplay: true });
+      expect(controller.currentChapterIndex).toBe(2);
+      expect(engine.loadedAt).toBe(42);
+      expect(engine.state.playing).toBe(true);
+      await controller.jumpTo('f2', 7);
+      expect(controller.currentChapterIndex).toBe(2);
+      expect(engine.state.positionSec).toBe(7);
+      await controller.jumpTo('missing', 1);
+      expect(controller.currentChapterIndex).toBe(2);
+    });
   });
 });

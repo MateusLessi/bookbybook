@@ -1,5 +1,14 @@
-import { HardDrive, Library, Settings as SettingsIcon, Upload, WifiOff } from 'lucide-react';
+import {
+  Bookmark as BookmarkIcon,
+  HardDrive,
+  Library,
+  Settings as SettingsIcon,
+  Upload,
+  WifiOff,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { BookmarkDialog } from '../features/bookmarks/BookmarkDialog';
+import { BookmarksScreen } from '../features/bookmarks/BookmarksScreen';
 import { ImportDialog } from '../features/library/ImportDialog';
 import { LibraryScreen } from '../features/library/LibraryScreen';
 import { useLibrary } from '../features/library/libraryStore';
@@ -18,6 +27,7 @@ import { Toasts } from './Toasts';
 
 const NAV: { route: Route; label: MessageKey; icon: ReactNode }[] = [
   { route: 'library', label: 'nav.library', icon: <Library size={22} aria-hidden="true" /> },
+  { route: 'bookmarks', label: 'nav.bookmarks', icon: <BookmarkIcon size={22} aria-hidden="true" /> },
   { route: 'storage', label: 'nav.storage', icon: <HardDrive size={22} aria-hidden="true" /> },
   { route: 'settings', label: 'nav.settings', icon: <SettingsIcon size={22} aria-hidden="true" /> },
 ];
@@ -81,6 +91,7 @@ export function App() {
         {!sideNav && <TopBar />}
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-40 md:px-8 md:pt-8">
           {route === 'library' && <LibraryScreen />}
+          {route === 'bookmarks' && <BookmarksScreen />}
           {route === 'storage' && <StorageScreen />}
           {route === 'settings' && <SettingsScreen />}
         </main>
@@ -105,6 +116,7 @@ export function App() {
 
       <Toasts />
       <ImportDialog />
+      <BookmarkDialog />
       <audio ref={audioRef} data-testid="audio" className="hidden" />
 
       {dragging && (

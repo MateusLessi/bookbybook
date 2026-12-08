@@ -102,6 +102,20 @@ export class PlayerController {
     await this.loadChapter(index, 0, s.playbackRate, options.autoplay ?? s.playing);
   }
 
+  /** Jumps to a position inside a chapter (e.g. from a bookmark). Unknown file ids are ignored. */
+  async jumpTo(fileId: string, positionSec: number, options: { autoplay?: boolean } = {}): Promise<void> {
+    const index = this.chapters.findIndex((c) => c.id === fileId);
+    if (!this.edition || index < 0) return;
+    const s = this.deps.engine.snapshot();
+    if (index === this.chapterIndex) {
+      this.deps.engine.seek(positionSec);
+      if (options.autoplay && !s.playing) await this.deps.engine.play();
+      return;
+    }
+    await this.detach();
+    await this.loadChapter(index, positionSec, s.playbackRate, options.autoplay ?? s.playing);
+  }
+
   /** Like a CD player: restart the chapter, or go to the previous one near its start. */
   async previous(): Promise<void> {
     if (this.deps.engine.snapshot().positionSec > PREVIOUS_RESTARTS_AFTER_SEC || this.chapterIndex === 0) {

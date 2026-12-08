@@ -1,6 +1,9 @@
-import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react';
+import { BookmarkPlus, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react';
+import { useEffect } from 'react';
 import { formatClock, PLAYBACK_RATES as RATES } from '../../domain/progress';
 import { IconButton } from '../../ui/Button';
+import { BookmarkList } from '../bookmarks/BookmarkList';
+import { useBookmarks } from '../bookmarks/bookmarksStore';
 import { WorkCover } from '../covers/WorkCover';
 import { cx } from '../../ui/cx';
 import { useSettings } from '../settings/settingsStore';
@@ -12,7 +15,15 @@ export function PlayerView({ className }: { className?: string }) {
   const { skipBackSec, skipForwardSec } = useSettings((s) => s.settings);
   const { current, snapshot: s, toggle, skip, seek, setRate, close, chapters, chapterIndex } = usePlayer();
   const { previousChapter, nextChapter, goToChapter } = usePlayer();
+  const allBookmarks = useBookmarks((b) => b.views);
+  const addBookmark = useBookmarks((b) => b.addHere);
+  const refreshBookmarks = useBookmarks((b) => b.refresh);
+  const bookmarksLoaded = useBookmarks((b) => b.loaded);
+  useEffect(() => {
+    if (!bookmarksLoaded) void refreshBookmarks();
+  }, [bookmarksLoaded, refreshBookmarks]);
   if (!current) return null;
+  const bookmarks = allBookmarks.filter((v) => v.bookmark.editionId === current.audioEdition?.id);
   const duration = s.durationSec ?? 0;
   const multi = chapters.length > 1;
 
@@ -106,9 +117,18 @@ export function PlayerView({ className }: { className?: string }) {
             ))}
           </select>
         </label>
-        <IconButton label={t('player.close')} onClick={() => void close()} className="text-muted">
-          <Square size={18} aria-hidden="true" />
-        </IconButton>
+        <span className="flex">
+          <IconButton
+            label={t('bookmarks.add')}
+            onClick={() => void addBookmark()}
+            data-testid="add-bookmark"
+          >
+            <BookmarkPlus size={20} aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t('player.close')} onClick={() => void close()} className="text-muted">
+            <Square size={18} aria-hidden="true" />
+          </IconButton>
+        </span>
       </div>
 
       {multi && (
@@ -137,6 +157,17 @@ export function PlayerView({ className }: { className?: string }) {
               </li>
             ))}
           </ol>
+        </details>
+      )}
+
+      {bookmarks.length > 0 && (
+        <details className="rounded-2xl border border-line" data-testid="player-bookmarks">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {t('bookmarks.title')} ({bookmarks.length})
+          </summary>
+          <div className="max-h-64 overflow-auto px-2 pb-2">
+            <BookmarkList views={bookmarks} />
+          </div>
         </details>
       )}
     </div>

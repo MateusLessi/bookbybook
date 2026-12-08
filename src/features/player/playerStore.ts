@@ -34,6 +34,10 @@ interface PlayerState {
   previousChapter: () => Promise<void>;
   nextChapter: () => Promise<void>;
   goToChapter: (index: number) => Promise<void>;
+  /** Opens the book if needed and jumps to a chapter position (bookmarks). */
+  jumpTo: (item: LibraryItem, fileId: string, positionSec: number) => Promise<void>;
+  /** Where playback is now, for creating a bookmark. */
+  position: () => { workId: string; editionId: string; fileId: string; positionSec: number } | null;
   setExpanded: (expanded: boolean) => void;
   dismissError: () => void;
 }
@@ -173,6 +177,24 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
   async goToChapter(index) {
     await guard(set, () => controller?.goToChapter(index, { autoplay: true }));
+  },
+
+  async jumpTo(item, fileId, positionSec) {
+    if (get().current?.work.id !== item.work.id) await get().open(item);
+    if (get().current?.work.id !== item.work.id) return; // open failed (error already shown)
+    await guard(set, () => controller?.jumpTo(fileId, positionSec, { autoplay: true }));
+  },
+
+  position() {
+    const item = get().current;
+    const file = controller?.currentChapters[controller.currentChapterIndex];
+    if (!item?.audioEdition || !engine || !file) return null;
+    return {
+      workId: item.work.id,
+      editionId: item.audioEdition.id,
+      fileId: file.id,
+      positionSec: engine.snapshot().positionSec,
+    };
   },
 
   seek: (positionSec) => engine?.seek(positionSec),

@@ -12,6 +12,7 @@ import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { LibraryItem, WorkId } from '../../domain/types';
 import { probeDuration } from '../../infrastructure/audio/probeDuration';
 import { readTags } from '../../infrastructure/metadata/readTags';
+import { useBookmarks } from '../bookmarks/bookmarksStore';
 import { forgetCoverUrl } from '../covers/coverUrls';
 import { setMediaMetadata } from '../../infrastructure/audio/mediaSession';
 import { mediaMetadataOf, usePlayer } from '../player/playerStore';
@@ -110,12 +111,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     await deleteWork(workId, container);
     forgetCoverUrl(coverId);
     await get().refresh();
+    await useBookmarks.getState().refresh();
   },
 
   async edit(workId, edit) {
     const before = get().items.find((i) => i.work.id === workId)?.work.coverId ?? null;
     await editWork(workId, edit, container);
     await get().refresh();
+    await useBookmarks.getState().refresh();
     const updated = get().items.find((i) => i.work.id === workId);
     if (before && before !== updated?.work.coverId) forgetCoverUrl(before);
     const player = usePlayer.getState();
