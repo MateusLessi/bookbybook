@@ -151,5 +151,14 @@ async function runImport(set: Set, get: Get, groups: File[][], title?: string): 
   // Ask for persistent storage right after the user stored something valuable.
   if (imported > 0) await requestPersistentStorage();
   await get().refresh();
-  set({ importing: false, lastImport: { imported, failures } });
+  const result = { imported, failures };
+  set({ importing: false, lastImport: result });
+  // Success needs no action: hide it after a few seconds. Errors stay until closed.
+  if (failures.length === 0) {
+    setTimeout(() => {
+      if (get().lastImport === result) set({ lastImport: null });
+    }, SUCCESS_TOAST_MS);
+  }
 }
+
+const SUCCESS_TOAST_MS = 5_000;

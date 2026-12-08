@@ -14,6 +14,8 @@ test('bookmarks with notes: create, edit, search, jump, export Markdown, delete'
     .setInputFiles(['Livro Teste - Capitulo 1.mp3', 'Livro Teste - Capitulo 2.mp3'].map(fixture));
   await page.getByRole('dialog').getByRole('button', { name: 'Importar' }).click();
   await expect(page.getByTestId('library')).toContainText('Livro Teste');
+  // The import toast sits over the header buttons until it hides by itself; close it now.
+  await page.getByRole('status').getByRole('button', { name: 'Fechar' }).click();
 
   await page.getByRole('button', { name: 'Ouvir Livro Teste' }).click();
   await expectPlaying(page);
