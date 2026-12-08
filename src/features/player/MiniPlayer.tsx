@@ -1,7 +1,7 @@
 import { Pause, Play } from 'lucide-react';
 import { progressFraction } from '../../domain/progress';
 import { IconButton } from '../../ui/Button';
-import { Cover } from '../../ui/Cover';
+import { WorkCover } from '../covers/WorkCover';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { useSettings } from '../settings/settingsStore';
 import { usePlayer } from './playerStore';
@@ -21,7 +21,7 @@ export function MiniPlayer() {
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
           aria-label={t('player.expand')}
         >
-          <Cover title={current.work.title} size="sm" className="w-11 rounded-md" />
+          <WorkCover work={current.work} size="sm" className="w-11 rounded-md" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium" data-testid="now-playing">
               {current.work.title}

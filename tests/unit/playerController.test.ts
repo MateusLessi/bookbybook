@@ -61,7 +61,7 @@ async function setup(withBytes = true, chapters = 1) {
     createdAt: 0,
   }));
   await library.saveImport(
-    { id: 'w', title: 'T', author: null, description: null, createdAt: 0, updatedAt: 0 },
+    { id: 'w', title: 'T', author: null, description: null, coverId: null, createdAt: 0, updatedAt: 0 },
     edition,
     files,
   );

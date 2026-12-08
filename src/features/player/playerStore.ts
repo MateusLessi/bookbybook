@@ -3,8 +3,9 @@ import { container } from '../../app/container';
 import { PlayerController } from '../../application/playerController';
 import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { AudioEngine, AudioEngineSnapshot } from '../../domain/ports';
-import type { AudioFile, LibraryItem } from '../../domain/types';
-import { bindMediaSession } from '../../infrastructure/audio/mediaSession';
+import type { AudioFile, LibraryItem, Work } from '../../domain/types';
+import { bindMediaSession, type MediaMetadataInfo } from '../../infrastructure/audio/mediaSession';
+import { coverUrl } from '../covers/coverUrls';
 import { HtmlAudioEngine } from '../../infrastructure/audio/htmlAudioEngine';
 import { useLibrary } from '../library/libraryStore';
 import { useSettings } from '../settings/settingsStore';
@@ -43,6 +44,18 @@ let unbindMediaSession: (() => void) | null = null;
 
 const toInfo = (files: readonly AudioFile[]): ChapterInfo[] =>
   files.map((f) => ({ name: f.originalName.replace(/\.[^.]+$/, ''), durationSec: f.durationSec }));
+
+/** Title, author and artwork for the OS media controls: the book's cover when it has one, else the app icon. */
+export async function mediaMetadataOf(work: Work): Promise<MediaMetadataInfo> {
+  const cover = work.coverId ? await coverUrl(work.coverId, (id) => container.covers.get(id)) : null;
+  return {
+    title: work.title,
+    artist: work.author,
+    artwork: cover
+      ? { src: cover }
+      : { src: `${import.meta.env.BASE_URL}icon-512.png`, sizes: '512x512', type: 'image/png' },
+  };
+}
 
 function errorOf(error: unknown): PlayerState['error'] {
   if (!(error instanceof DomainError)) console.error(error);
@@ -116,9 +129,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       unbindMediaSession?.();
       const { skipBackSec, skipForwardSec } = useSettings.getState().settings;
       unbindMediaSession = bindMediaSession(engine, {
-        title: item.work.title,
-        artist: item.work.author,
-        artworkUrl: `${import.meta.env.BASE_URL}icon-512.png`,
+        ...(await mediaMetadataOf(item.work)),
         skipBackSec,
         skipForwardSec,
         // Only for multi-chapter books: on some platforms track buttons replace the ±seconds ones.

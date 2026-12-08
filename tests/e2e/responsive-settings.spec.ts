@@ -19,7 +19,7 @@ test('phone layout: bottom navigation, mini player and full-screen player', asyn
   await expectPlaying(page);
 
   const mini = page.getByRole('region', { name: 'Player' });
-  await expect(mini).toContainText('tone-90s');
+  await expect(mini).toContainText('Synthetic Tone');
   await mini.getByRole('button', { name: 'Abrir player' }).click();
   const sheet = page.getByRole('dialog', { name: 'Tocando agora' });
   await expect(sheet).toBeVisible();

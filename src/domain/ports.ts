@@ -1,6 +1,8 @@
 import type {
   AudioFile,
   AudioFileId,
+  Bookmark,
+  BookmarkId,
   Edition,
   EditionId,
   PlaybackState,
@@ -33,6 +35,10 @@ export interface LibraryRepository {
   /** Atomically stores a new work with its audio edition and files. */
   saveImport(work: Work, edition: Edition, files: AudioFile[]): Promise<void>;
   updateFileDuration(id: AudioFileId, durationSec: number): Promise<void>;
+  updateWork(
+    id: WorkId,
+    patch: Partial<Pick<Work, 'title' | 'author' | 'description' | 'coverId'>>,
+  ): Promise<void>;
   /** Deletes the work, its editions, file metadata and progress. */
   deleteWork(id: WorkId): Promise<void>;
 }
@@ -71,4 +77,18 @@ export interface AudioEngine {
 export interface SettingsRepository {
   load(): Promise<Partial<Record<string, unknown>>>;
   save(values: Record<string, unknown>): Promise<void>;
+}
+
+/** Cover images (small Blobs) by id. */
+export interface CoverStore {
+  put(id: string, image: Blob): Promise<void>;
+  get(id: string): Promise<Blob | null>;
+  remove(id: string): Promise<void>;
+}
+
+export interface BookmarkRepository {
+  listByEdition(editionId: EditionId): Promise<Bookmark[]>;
+  listAll(): Promise<Bookmark[]>;
+  save(bookmark: Bookmark): Promise<void>;
+  remove(id: BookmarkId): Promise<void>;
 }

@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react';
 import { formatClock, PLAYBACK_RATES as RATES } from '../../domain/progress';
 import { IconButton } from '../../ui/Button';
-import { Cover } from '../../ui/Cover';
+import { WorkCover } from '../covers/WorkCover';
 import { cx } from '../../ui/cx';
 import { useSettings } from '../settings/settingsStore';
 import { usePlayer } from './playerStore';
@@ -18,7 +18,7 @@ export function PlayerView({ className }: { className?: string }) {
 
   return (
     <div className={cx('flex flex-col gap-5', className)}>
-      <Cover title={current.work.title} size="lg" className="mx-auto w-full max-w-72" />
+      <WorkCover work={current.work} size="lg" className="mx-auto w-full max-w-72" />
       <div className="text-center">
         <p className="font-display text-xl" data-testid="now-playing">
           {current.work.title}

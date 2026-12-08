@@ -35,7 +35,7 @@ test('imports a ~170 MB MP3 into OPFS and seeks near the end', async ({ page }) 
 
   const started = Date.now();
   await page.getByTestId('import-input').setInputFiles(LARGE);
-  await expect(page.getByTestId('library')).toContainText('bookbybook-large-3h', { timeout: 240_000 });
+  await expect(page.getByTestId('library')).toContainText('Synthetic Tone', { timeout: 240_000 });
   const importMs = Date.now() - started;
 
   // The OPFS copy must be byte-complete.

@@ -1,7 +1,14 @@
-import type { LibraryRepository, PlaybackRepository } from '../../domain/ports';
+import type {
+  BookmarkRepository,
+  CoverStore,
+  LibraryRepository,
+  PlaybackRepository,
+} from '../../domain/ports';
 import type {
   AudioFile,
   AudioFileId,
+  Bookmark,
+  BookmarkId,
   Edition,
   EditionId,
   PlaybackState,
@@ -48,9 +55,17 @@ export class DexieLibraryRepository implements LibraryRepository {
     await this.db.audioFiles.update(id, { durationSec });
   }
 
+  async updateWork(
+    id: WorkId,
+    patch: Partial<Pick<Work, 'title' | 'author' | 'description' | 'coverId'>>,
+  ): Promise<void> {
+    await this.db.works.update(id, { ...patch, updatedAt: Date.now() });
+  }
+
   async deleteWork(id: WorkId): Promise<void> {
-    const { works, editions, audioFiles, playbackStates } = this.db;
-    await this.db.transaction('rw', works, editions, audioFiles, playbackStates, async () => {
+    const { works, editions, audioFiles, playbackStates, bookmarks } = this.db;
+    await this.db.transaction('rw', [works, editions, audioFiles, playbackStates, bookmarks], async () => {
+      await bookmarks.where('workId').equals(id).delete();
       const editionIds = await editions.where('workId').equals(id).primaryKeys();
       await audioFiles.where('editionId').anyOf(editionIds).delete();
       await playbackStates.bulkDelete(editionIds);
@@ -69,5 +84,41 @@ export class DexiePlaybackRepository implements PlaybackRepository {
 
   async save(state: PlaybackState): Promise<void> {
     await this.db.playbackStates.put(state);
+  }
+}
+
+export class DexieCoverStore implements CoverStore {
+  constructor(private readonly db: BookByBookDatabase) {}
+
+  async put(id: string, image: Blob): Promise<void> {
+    await this.db.covers.put({ id, blob: image });
+  }
+
+  async get(id: string): Promise<Blob | null> {
+    return (await this.db.covers.get(id))?.blob ?? null;
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.db.covers.delete(id);
+  }
+}
+
+export class DexieBookmarkRepository implements BookmarkRepository {
+  constructor(private readonly db: BookByBookDatabase) {}
+
+  listByEdition(editionId: EditionId): Promise<Bookmark[]> {
+    return this.db.bookmarks.where('editionId').equals(editionId).toArray();
+  }
+
+  listAll(): Promise<Bookmark[]> {
+    return this.db.bookmarks.orderBy('updatedAt').reverse().toArray();
+  }
+
+  async save(bookmark: Bookmark): Promise<void> {
+    await this.db.bookmarks.put(bookmark);
+  }
+
+  async remove(id: BookmarkId): Promise<void> {
+    await this.db.bookmarks.delete(id);
   }
 }

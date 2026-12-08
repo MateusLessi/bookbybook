@@ -1,7 +1,8 @@
 import { detectAudioFormat, mimeTypeFor, SNIFF_BYTES, titleFromFileName } from '../domain/audioFormat';
 import { commonTitle, naturalCompare } from '../domain/chapters';
 import { DomainError } from '../domain/errors';
-import type { Clock, FileStore, LibraryRepository } from '../domain/ports';
+import type { Clock, CoverStore, FileStore, LibraryRepository } from '../domain/ports';
+import { bookInfoFromTags, type AudioTags } from '../domain/tags';
 import type { AudioFile, Edition, Work } from '../domain/types';
 
 export interface ImportDeps {
@@ -10,6 +11,8 @@ export interface ImportDeps {
   clock: Clock;
   newId: () => string;
   fingerprint: (file: Blob) => Promise<string>;
+  /** Where embedded covers are stored. Without it, covers are ignored. */
+  covers?: CoverStore;
 }
 
 export interface ImportResult {
@@ -25,6 +28,8 @@ export interface ImportOptions {
   probeDuration?: (file: Blob) => Promise<number | null>;
   /** Free space reported by the platform (quota − usage), or null when unknown. */
   availableBytes?: () => Promise<number | null>;
+  /** Optional metadata reader (title, author, cover). Must never throw. */
+  readTags?: (file: Blob) => Promise<AudioTags>;
 }
 
 /** Keep a safety margin: estimates are approximate and metadata also needs room. */
@@ -86,16 +91,21 @@ export async function importAudiobook(
 
   const now = deps.clock.now();
   const fromName = titleFromFileName(first.name);
+  const tags = options.readTags ? await options.readTags(first) : null;
+  const fromTags = tags ? bookInfoFromTags(tags, ordered.length) : { title: null, author: null };
+  // Precedence: what the user typed > embedded tags > file names.
   const title =
     options.title?.trim() ||
+    fromTags.title ||
     (ordered.length > 1 ? commonTitle(ordered.map((f) => f.name)) : null) ||
     fromName.title;
   const work: Work = {
     id: deps.newId(),
     title,
     // "Book - Chapter 1.mp3": with several files the first part is the title, not the author.
-    author: ordered.length > 1 ? null : fromName.author,
+    author: fromTags.author ?? (ordered.length > 1 ? null : fromName.author),
     description: null,
+    coverId: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -120,9 +130,15 @@ export async function importAudiobook(
       await deps.files.put(file.id, v.input);
       files.push(file);
     }
+    if (tags?.cover && deps.covers) {
+      const coverId = deps.newId();
+      await deps.covers.put(coverId, new Blob([tags.cover.data as BlobPart], { type: tags.cover.mimeType }));
+      work.coverId = coverId;
+    }
     await deps.library.saveImport(work, edition, files);
   } catch (error) {
     await Promise.all(files.map((f) => deps.files.remove(f.id).catch(() => undefined)));
+    if (work.coverId) await deps.covers?.remove(work.coverId).catch(() => undefined);
     throw error;
   }
   return { work, edition, files };

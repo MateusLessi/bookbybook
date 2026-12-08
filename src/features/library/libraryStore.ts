@@ -1,10 +1,20 @@
 import { create } from 'zustand';
 import { container } from '../../app/container';
 import { importAudiobook, type ImportOptions } from '../../application/importAudio';
-import { deleteWork, listLibrary, type LibrarySort } from '../../application/library';
+import {
+  deleteWork,
+  editWork,
+  listLibrary,
+  type LibrarySort,
+  type WorkEdit,
+} from '../../application/library';
 import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { LibraryItem, WorkId } from '../../domain/types';
 import { probeDuration } from '../../infrastructure/audio/probeDuration';
+import { readTags } from '../../infrastructure/metadata/readTags';
+import { forgetCoverUrl } from '../covers/coverUrls';
+import { setMediaMetadata } from '../../infrastructure/audio/mediaSession';
+import { mediaMetadataOf, usePlayer } from '../player/playerStore';
 import { availableBytes, requestPersistentStorage } from '../../infrastructure/storage/storageStatus';
 
 export interface ImportFailure {
@@ -29,6 +39,8 @@ interface LibraryState {
   confirmImport: (mode: ImportMode, title: string) => Promise<void>;
   cancelImport: () => void;
   remove: (workId: WorkId) => Promise<void>;
+  /** Saves title/author/description/cover; keeps the open player in sync. */
+  edit: (workId: WorkId, edit: WorkEdit) => Promise<void>;
   setQuery: (query: string) => void;
   setSort: (sort: LibrarySort) => void;
   dismissImportResult: () => void;
@@ -40,10 +52,12 @@ const deps = () => ({
   clock: container.clock,
   newId: container.newId,
   fingerprint: container.fingerprint,
+  covers: container.covers,
 });
 const options = (title?: string): ImportOptions => ({
   probeDuration,
   availableBytes,
+  readTags,
   ...(title ? { title } : {}),
 });
 
@@ -92,8 +106,23 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   cancelImport: () => set({ pendingImport: null }),
 
   async remove(workId) {
+    const coverId = get().items.find((i) => i.work.id === workId)?.work.coverId ?? null;
     await deleteWork(workId, container);
+    forgetCoverUrl(coverId);
     await get().refresh();
+  },
+
+  async edit(workId, edit) {
+    const before = get().items.find((i) => i.work.id === workId)?.work.coverId ?? null;
+    await editWork(workId, edit, container);
+    await get().refresh();
+    const updated = get().items.find((i) => i.work.id === workId);
+    if (before && before !== updated?.work.coverId) forgetCoverUrl(before);
+    const player = usePlayer.getState();
+    if (updated && player.current?.work.id === workId) {
+      usePlayer.setState({ current: { ...player.current, work: updated.work } });
+      setMediaMetadata(await mediaMetadataOf(updated.work));
+    }
   },
 
   setQuery: (query) => set({ query }),

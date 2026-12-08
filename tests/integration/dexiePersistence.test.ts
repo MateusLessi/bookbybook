@@ -21,7 +21,15 @@ function open() {
   return db;
 }
 
-const work: Work = { id: 'w1', title: 'T', author: null, description: null, createdAt: 1, updatedAt: 1 };
+const work: Work = {
+  id: 'w1',
+  title: 'T',
+  author: null,
+  description: null,
+  coverId: null,
+  createdAt: 1,
+  updatedAt: 1,
+};
 const edition: Edition = { id: 'e1', workId: 'w1', kind: 'audio', createdAt: 1 };
 const file = (id: string, index: number, fingerprint: string, editionId = 'e1'): AudioFile => ({
   id,

@@ -1,11 +1,14 @@
 import { bookProgress, totalDuration } from '../domain/chapters';
-import type { FileStore, LibraryRepository, PlaybackRepository } from '../domain/ports';
+import { DomainError } from '../domain/errors';
+import { MAX_COVER_BYTES, sniffImage } from '../domain/image';
+import type { CoverStore, FileStore, LibraryRepository, PlaybackRepository } from '../domain/ports';
 import type { LibraryItem, StorageBackend, WorkId } from '../domain/types';
 
 export interface LibraryDeps {
   library: LibraryRepository;
   playback: PlaybackRepository;
   fileStoreFor: (backend: StorageBackend) => FileStore;
+  covers: CoverStore;
 }
 
 export type LibrarySort = 'recent' | 'title' | 'author' | 'progress';
@@ -75,10 +78,62 @@ function normalize(text: string): string {
 
 /** Removes the audio bytes first, then the metadata (a crash leaves at worst metadata without bytes, which the UI reports). */
 export async function deleteWork(workId: WorkId, deps: LibraryDeps): Promise<void> {
+  const work = await deps.library.getWork(workId);
+  if (work?.coverId) await deps.covers.remove(work.coverId);
   const editions = await deps.library.editionsOf(workId);
   for (const edition of editions) {
     const files = await deps.library.filesOf(edition.id);
     await Promise.all(files.map((f) => deps.fileStoreFor(f.storage).remove(f.id)));
   }
   await deps.library.deleteWork(workId);
+}
+
+export interface WorkEdit {
+  title: string;
+  author: string;
+  description: string;
+  /** undefined = keep the current cover, null = remove it, Blob = replace it (already validated/resized). */
+  cover?: Blob | null;
+}
+
+export const LIMITS = { title: 200, author: 200, description: 5000 } as const;
+
+/**
+ * Saves the user's edits to a work. Empty author/description become null.
+ * The new cover is stored before the work points at it, and the old one is
+ * removed only after, so a failure never leaves a work without its cover.
+ */
+export async function editWork(
+  workId: WorkId,
+  edit: WorkEdit,
+  deps: Pick<LibraryDeps, 'library' | 'covers'> & { newId: () => string },
+): Promise<void> {
+  const work = await deps.library.getWork(workId);
+  if (!work) return;
+  const title = edit.title.replace(/\s+/g, ' ').trim().slice(0, LIMITS.title);
+  if (!title) throw new DomainError('invalid-title', 'O título não pode ficar vazio.');
+  const author = edit.author.replace(/\s+/g, ' ').trim().slice(0, LIMITS.author) || null;
+  const description = edit.description.trim().slice(0, LIMITS.description) || null;
+
+  let coverId = work.coverId;
+  if (edit.cover !== undefined) {
+    if (edit.cover) {
+      const head = new Uint8Array(await edit.cover.slice(0, 16).arrayBuffer());
+      const type = sniffImage(head);
+      if (!type || edit.cover.size > MAX_COVER_BYTES) {
+        throw new DomainError('unsupported-image', 'Use uma imagem JPEG, PNG ou WebP de até 10 MB.');
+      }
+      coverId = deps.newId();
+      await deps.covers.put(coverId, new Blob([edit.cover], { type }));
+    } else {
+      coverId = null;
+    }
+  }
+  try {
+    await deps.library.updateWork(workId, { title, author, description, coverId });
+  } catch (error) {
+    if (coverId && coverId !== work.coverId) await deps.covers.remove(coverId).catch(() => undefined);
+    throw error;
+  }
+  if (work.coverId && work.coverId !== coverId) await deps.covers.remove(work.coverId);
 }

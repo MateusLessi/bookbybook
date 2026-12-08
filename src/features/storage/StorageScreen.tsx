@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { container } from '../../app/container';
 import { Button } from '../../ui/Button';
-import { Cover } from '../../ui/Cover';
+import { WorkCover } from '../covers/WorkCover';
 import {
   formatBytes,
   readStorageStatus,
@@ -88,7 +88,7 @@ export function StorageScreen() {
               .sort((a, b) => b.totalSizeBytes - a.totalSizeBytes)
               .map((item) => (
                 <li key={item.work.id} className="flex items-center gap-3 px-4 py-3">
-                  <Cover title={item.work.title} size="sm" className="w-9 rounded-md" />
+                  <WorkCover work={item.work} size="sm" className="w-9 rounded-md" />
                   <span className="min-w-0 flex-1 truncate">{item.work.title}</span>
                   <span className="text-sm text-muted tabular-nums">{formatBytes(item.totalSizeBytes)}</span>
                 </li>

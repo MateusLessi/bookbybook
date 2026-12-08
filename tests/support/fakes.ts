@@ -1,5 +1,12 @@
-import type { Clock, FileStore, LibraryRepository, PlaybackRepository } from '../../src/domain/ports';
-import type { AudioFile, Edition, PlaybackState, Work } from '../../src/domain/types';
+import type {
+  BookmarkRepository,
+  Clock,
+  CoverStore,
+  FileStore,
+  LibraryRepository,
+  PlaybackRepository,
+} from '../../src/domain/ports';
+import type { AudioFile, Bookmark, Edition, PlaybackState, Work } from '../../src/domain/types';
 
 export class FakeClock implements Clock {
   constructor(public time = 1_000_000) {}
@@ -65,6 +72,10 @@ export class InMemoryLibrary implements LibraryRepository {
     this.editions.set(edition.id, edition);
     files.forEach((f) => this.files.set(f.id, f));
   }
+  async updateWork(id: string, patch: Partial<Pick<Work, 'title' | 'author' | 'description' | 'coverId'>>) {
+    const w = this.works.get(id);
+    if (w) this.works.set(id, { ...w, ...patch, updatedAt: w.updatedAt + 1 });
+  }
   async updateFileDuration(id: string, durationSec: number) {
     const f = this.files.get(id);
     if (f) f.durationSec = durationSec;
@@ -75,5 +86,34 @@ export class InMemoryLibrary implements LibraryRepository {
       this.editions.delete(e.id);
     }
     this.works.delete(id);
+  }
+}
+
+export class InMemoryCoverStore implements CoverStore {
+  readonly covers = new Map<string, Blob>();
+  async put(id: string, blob: Blob) {
+    this.covers.set(id, blob);
+  }
+  async get(id: string) {
+    return this.covers.get(id) ?? null;
+  }
+  async remove(id: string) {
+    this.covers.delete(id);
+  }
+}
+
+export class InMemoryBookmarks implements BookmarkRepository {
+  readonly items = new Map<string, Bookmark>();
+  async listByEdition(editionId: string) {
+    return [...this.items.values()].filter((b) => b.editionId === editionId);
+  }
+  async listAll() {
+    return [...this.items.values()];
+  }
+  async save(b: Bookmark) {
+    this.items.set(b.id, b);
+  }
+  async remove(id: string) {
+    this.items.delete(id);
   }
 }

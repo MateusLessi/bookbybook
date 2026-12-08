@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { deleteWork, filterLibrary, listLibrary, sortLibrary } from '../../src/application/library';
+import { deleteWork, editWork, filterLibrary, listLibrary, sortLibrary } from '../../src/application/library';
 import type { LibraryItem } from '../../src/domain/types';
-import { InMemoryFileStore, InMemoryLibrary, InMemoryPlaybackRepository } from '../support/fakes';
+import {
+  InMemoryCoverStore,
+  InMemoryFileStore,
+  InMemoryLibrary,
+  InMemoryPlaybackRepository,
+} from '../support/fakes';
 
 const item = (
   id: string,
@@ -9,7 +14,7 @@ const item = (
   author: string | null,
   opts: { created?: number; played?: number; pos?: number } = {},
 ): LibraryItem => ({
-  work: { id, title, author, description: null, createdAt: opts.created ?? 0, updatedAt: 0 },
+  work: { id, title, author, description: null, coverId: null, createdAt: opts.created ?? 0, updatedAt: 0 },
   audioEdition: { id: `e-${id}`, workId: id, kind: 'audio', createdAt: 0 },
   progress:
     opts.played === undefined
@@ -67,7 +72,7 @@ describe('listLibrary / deleteWork', () => {
     const playback = new InMemoryPlaybackRepository();
     const store = new InMemoryFileStore();
     await library.saveImport(
-      { id: 'w', title: 'T', author: null, description: null, createdAt: 0, updatedAt: 0 },
+      { id: 'w', title: 'T', author: null, description: null, coverId: null, createdAt: 0, updatedAt: 0 },
       { id: 'e', workId: 'w', kind: 'audio', createdAt: 0 },
       [
         {
@@ -102,8 +107,70 @@ describe('listLibrary / deleteWork', () => {
       audioEdition: { id: 'e' },
     });
 
-    await deleteWork('w', { library, playback, fileStoreFor: () => store });
+    await deleteWork('w', { library, playback, fileStoreFor: () => store, covers: new InMemoryCoverStore() });
     expect(store.blobs.size).toBe(0);
     expect(await listLibrary({ library, playback })).toEqual([]);
+  });
+});
+
+describe('editWork', () => {
+  const PNG = new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])]);
+  async function setup(coverId: string | null = null) {
+    const library = new InMemoryLibrary();
+    const covers = new InMemoryCoverStore();
+    if (coverId) await covers.put(coverId, PNG);
+    await library.saveImport(
+      { id: 'w', title: 'Old', author: 'A', description: null, coverId, createdAt: 0, updatedAt: 0 },
+      { id: 'e', workId: 'w', kind: 'audio', createdAt: 0 },
+      [],
+    );
+    let n = 0;
+    return { library, covers, newId: () => `c${String(++n)}` };
+  }
+
+  it('trims fields and turns empty author/description into null', async () => {
+    const d = await setup();
+    await editWork('w', { title: '  Novo   título ', author: '  ', description: ' Sobre \n o livro ' }, d);
+    expect(d.library.works.get('w')).toMatchObject({
+      title: 'Novo título',
+      author: null,
+      description: 'Sobre \n o livro',
+      coverId: null,
+    });
+  });
+
+  it('rejects an empty title', async () => {
+    const d = await setup();
+    await expect(editWork('w', { title: '   ', author: '', description: '' }, d)).rejects.toMatchObject({
+      code: 'invalid-title',
+    });
+    expect(d.library.works.get('w')?.title).toBe('Old');
+  });
+
+  it('replaces the cover and removes the old image', async () => {
+    const d = await setup('old');
+    await editWork('w', { title: 'T', author: '', description: '', cover: PNG }, d);
+    expect(d.library.works.get('w')?.coverId).toBe('c1');
+    expect([...d.covers.covers.keys()]).toEqual(['c1']);
+    expect(d.covers.covers.get('c1')?.type).toBe('image/png');
+  });
+
+  it('keeps the cover when none is given and removes it on null', async () => {
+    const d = await setup('old');
+    await editWork('w', { title: 'T', author: '', description: '' }, d);
+    expect(d.library.works.get('w')?.coverId).toBe('old');
+    await editWork('w', { title: 'T', author: '', description: '', cover: null }, d);
+    expect(d.library.works.get('w')?.coverId).toBeNull();
+    expect(d.covers.covers.size).toBe(0);
+  });
+
+  it('refuses images that are not JPEG/PNG/WebP by content', async () => {
+    const d = await setup('old');
+    const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/png' });
+    await expect(
+      editWork('w', { title: 'T', author: '', description: '', cover: svg }, d),
+    ).rejects.toMatchObject({ code: 'unsupported-image' });
+    expect(d.library.works.get('w')?.coverId).toBe('old');
+    expect([...d.covers.covers.keys()]).toEqual(['old']);
   });
 });

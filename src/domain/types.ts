@@ -17,6 +17,8 @@ export interface Work {
   title: string;
   author: string | null;
   description: string | null;
+  /** Id of the cover image in the cover store, or null for the generated cover. */
+  coverId: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -71,4 +73,19 @@ export interface LibraryItem {
   fraction: number;
   /** Sum of chapter durations, or null while some are unknown. */
   totalDurationSec: number | null;
+}
+
+export type BookmarkId = string;
+
+/** A bookmark at a point of an edition; with a note it is an annotation. */
+export interface Bookmark {
+  readonly id: BookmarkId;
+  readonly workId: WorkId;
+  readonly editionId: EditionId;
+  readonly fileId: AudioFileId;
+  readonly positionSec: number;
+  title: string;
+  note: string;
+  createdAt: number;
+  updatedAt: number;
 }

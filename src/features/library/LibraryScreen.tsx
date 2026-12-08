@@ -1,16 +1,17 @@
-import { BookOpen, Search, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Pencil, Search, Trash2, Upload } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { filterLibrary, sortLibrary, type LibrarySort } from '../../application/library';
 import { formatClock } from '../../domain/progress';
 import type { LibraryItem } from '../../domain/types';
 import { IconButton } from '../../ui/Button';
-import { Cover } from '../../ui/Cover';
+import { WorkCover } from '../covers/WorkCover';
 import { EmptyState } from '../../ui/EmptyState';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Skeleton } from '../../ui/Skeleton';
 import { usePlayer } from '../player/playerStore';
 import { useSettings } from '../settings/settingsStore';
 import { DeleteDialog } from './DeleteDialog';
+import { EditDialog } from './EditDialog';
 import { InstallHint } from './InstallHint';
 import { useLibrary } from './libraryStore';
 
@@ -22,6 +23,7 @@ export function LibraryScreen() {
   const language = useSettings((s) => s.settings.language);
   const { items, loaded, importing, query, sort, setQuery, setSort, requestImport } = useLibrary();
   const [toDelete, setToDelete] = useState<LibraryItem | null>(null);
+  const [toEdit, setToEdit] = useState<LibraryItem | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
@@ -114,10 +116,16 @@ export function LibraryScreen() {
           className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
         >
           {visible.map((item) => (
-            <LibraryCard key={item.work.id} item={item} onDelete={setToDelete} />
+            <LibraryCard key={item.work.id} item={item} onEdit={setToEdit} onDelete={setToDelete} />
           ))}
         </ul>
       )}
+      <EditDialog
+        item={toEdit}
+        onClose={() => {
+          setToEdit(null);
+        }}
+      />
       <DeleteDialog
         item={toDelete}
         onClose={() => {
@@ -128,7 +136,15 @@ export function LibraryScreen() {
   );
 }
 
-function LibraryCard({ item, onDelete }: { item: LibraryItem; onDelete: (item: LibraryItem) => void }) {
+function LibraryCard({
+  item,
+  onEdit,
+  onDelete,
+}: {
+  item: LibraryItem;
+  onEdit: (item: LibraryItem) => void;
+  onDelete: (item: LibraryItem) => void;
+}) {
   const t = useSettings((s) => s.t);
   const open = usePlayer((s) => s.open);
   const { work, progress, fraction, chapterCount, currentChapter } = item;
@@ -155,7 +171,7 @@ function LibraryCard({ item, onDelete }: { item: LibraryItem; onDelete: (item: L
         className="relative block rounded-xl text-left"
         aria-label={`${started ? t('library.resume') : t('library.play')} ${work.title}`}
       >
-        <Cover title={work.title} className="w-full transition group-hover:brightness-110" />
+        <WorkCover work={work} className="w-full transition group-hover:brightness-110" />
       </button>
       <div className="min-w-0">
         <p className="truncate font-medium" title={work.title}>
@@ -168,15 +184,26 @@ function LibraryCard({ item, onDelete }: { item: LibraryItem; onDelete: (item: L
         <p className="truncate text-xs text-muted" data-testid="book-progress">
           {status}
         </p>
-        <IconButton
-          label={t('library.deleteLabel', { title: work.title })}
-          onClick={() => {
-            onDelete(item);
-          }}
-          className="size-9 text-muted"
-        >
-          <Trash2 size={16} aria-hidden="true" />
-        </IconButton>
+        <span className="flex shrink-0">
+          <IconButton
+            label={t('library.editLabel', { title: work.title })}
+            onClick={() => {
+              onEdit(item);
+            }}
+            className="size-9 text-muted"
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={t('library.deleteLabel', { title: work.title })}
+            onClick={() => {
+              onDelete(item);
+            }}
+            className="size-9 text-muted"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </IconButton>
+        </span>
       </div>
     </li>
   );

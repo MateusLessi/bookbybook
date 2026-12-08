@@ -1,5 +1,12 @@
 export type DomainErrorCode =
-  'unsupported-format' | 'empty-file' | 'storage-full' | 'duplicate' | 'file-missing' | 'insufficient-space';
+  | 'unsupported-format'
+  | 'empty-file'
+  | 'storage-full'
+  | 'duplicate'
+  | 'file-missing'
+  | 'insufficient-space'
+  | 'invalid-title'
+  | 'unsupported-image';
 
 export class DomainError extends Error {
   constructor(

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { importAudiobook, importAudioFile, type ImportDeps } from '../../src/application/importAudio';
 import { DomainError } from '../../src/domain/errors';
 import { quickFingerprint } from '../../src/infrastructure/storage/fingerprint';
-import { FakeClock, InMemoryFileStore, InMemoryLibrary } from '../support/fakes';
+import { readTags } from '../../src/infrastructure/metadata/readTags';
+import { FakeClock, InMemoryCoverStore, InMemoryFileStore, InMemoryLibrary } from '../support/fakes';
 
 async function fixture(name = 'BookByBook Tests - Synthetic Tone.mp3') {
   const bytes = await readFile(new URL('../fixtures/tone-90s.mp3', import.meta.url));
@@ -125,6 +126,41 @@ describe('importAudioFile', () => {
       importAudiobook([await fixture('a.mp3'), await fixture('b.mp3')], deps()),
     ).rejects.toMatchObject({
       code: 'duplicate',
+    });
+  });
+
+  describe('embedded metadata', () => {
+    const tagged = async (name: string, as = name) =>
+      new File([await readFile(new URL(`../fixtures/${name}`, import.meta.url))], as);
+
+    it('uses tag title/author and stores the embedded cover', async () => {
+      const d = { ...deps(), covers: new InMemoryCoverStore() };
+      const { work } = await importAudiobook([await tagged('tagged.m4b', 'qualquer.m4b')], d, { readTags });
+      expect(work).toMatchObject({ title: 'M4B Capítulo Um', author: 'Autora Sintética' });
+      expect(work.coverId).not.toBeNull();
+      const cover = d.covers.covers.get(work.coverId ?? '');
+      expect(cover?.type).toBe('image/png');
+      expect(d.library.works.get(work.id)?.coverId).toBe(work.coverId);
+    });
+
+    it('lets the title typed by the user win over tags', async () => {
+      const d = { ...deps(), covers: new InMemoryCoverStore() };
+      const { work } = await importAudiobook([await tagged('tagged-id3v23.mp3')], d, {
+        readTags,
+        title: 'Meu título',
+      });
+      expect(work.title).toBe('Meu título');
+      expect(work.author).toBe('Autora Sintética');
+    });
+
+    it('removes the stored cover when the import fails', async () => {
+      const d = { ...deps(), covers: new InMemoryCoverStore() };
+      d.library.saveImport = async () => {
+        throw new Error('disk');
+      };
+      await expect(importAudiobook([await tagged('tagged-id3v24.mp3')], d, { readTags })).rejects.toThrow();
+      expect(d.covers.covers.size).toBe(0);
+      expect(d.files.blobs.size).toBe(0);
     });
   });
 });

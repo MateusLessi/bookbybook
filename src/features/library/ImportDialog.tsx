@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { commonTitle, naturalCompare } from '../../domain/chapters';
+import { bookInfoFromTags } from '../../domain/tags';
+import { readTags } from '../../infrastructure/metadata/readTags';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { useSettings } from '../settings/settingsStore';
@@ -18,6 +20,21 @@ function ImportForm({ files }: { files: File[] }) {
   const ordered = [...files].sort((a, b) => naturalCompare(a.name, b.name));
   const [mode, setMode] = useState<ImportMode>('one-book');
   const [title, setTitle] = useState(() => commonTitle(ordered.map((f) => f.name)) ?? '');
+  const edited = useRef(false);
+  const first = ordered[0];
+
+  // The album tag usually names the book better than the file names: suggest it unless the user typed.
+  useEffect(() => {
+    if (!first) return;
+    let alive = true;
+    void readTags(first).then((tags) => {
+      const fromTags = bookInfoFromTags(tags, files.length).title;
+      if (alive && fromTags && !edited.current) setTitle(fromTags);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [first, files.length]);
 
   return (
     <Dialog
@@ -69,7 +86,10 @@ function ImportForm({ files }: { files: File[] }) {
             <span className="text-muted">{t('import.bookTitle')}</span>
             <input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setTitle(e.target.value);
+              }}
               maxLength={200}
               className="min-h-11 rounded-xl border border-line bg-bg px-3"
             />

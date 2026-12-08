@@ -1,9 +1,13 @@
 import type { AudioEngine } from '../../domain/ports';
 
-export interface MediaSessionInfo {
+export interface MediaMetadataInfo {
   title: string;
   artist: string | null;
-  artworkUrl: string;
+  /** Cover shown on the lock screen / notification. blob: URLs work in Chromium and Safari. */
+  artwork: { src: string; type?: string; sizes?: string };
+}
+
+export interface MediaSessionInfo extends MediaMetadataInfo {
   skipBackSec: number;
   skipForwardSec: number;
   onPreviousTrack?: () => void;
@@ -20,12 +24,7 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return () => undefined;
   const session = navigator.mediaSession;
 
-  session.metadata = new MediaMetadata({
-    title: info.title,
-    artist: info.artist ?? '',
-    album: 'BookByBook',
-    artwork: [{ src: info.artworkUrl, sizes: '512x512', type: 'image/png' }],
-  });
+  setMediaMetadata(info);
 
   const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
     ['play', () => void engine.play()],
@@ -77,4 +76,15 @@ export function bindMediaSession(engine: AudioEngine, info: MediaSessionInfo): (
       }
     }
   };
+}
+
+/** Updates title/author/cover shown by the OS (e.g. after the user edits the book). */
+export function setMediaMetadata(info: MediaMetadataInfo): void {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: info.title,
+    artist: info.artist ?? '',
+    album: 'BookByBook',
+    artwork: [info.artwork],
+  });
 }

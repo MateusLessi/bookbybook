@@ -55,14 +55,14 @@ async function seedV1(name: string) {
   v1.close();
 }
 
-describe('database migration v1 → v2 (Book → Work + audio Edition)', () => {
+describe('database migration v1 → v3 (Book → Work + audio Edition, covers, bookmarks)', () => {
   it('keeps every book, file, progress and blob', async () => {
-    const name = 'migration-v1-v2';
+    const name = 'migration-v1-v3';
     await seedV1(name);
 
     const db = new BookByBookDatabase(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
 
     const works = await db.works.orderBy('id').toArray();
     expect(works).toEqual([
@@ -71,10 +71,19 @@ describe('database migration v1 → v2 (Book → Work + audio Edition)', () => {
         title: 'Dom Casmurro',
         author: 'Machado de Assis',
         description: null,
+        coverId: null,
         createdAt: 10,
         updatedAt: 20,
       },
-      { id: 'b2', title: 'Sem progresso', author: null, description: null, createdAt: 30, updatedAt: 30 },
+      {
+        id: 'b2',
+        title: 'Sem progresso',
+        author: null,
+        description: null,
+        coverId: null,
+        createdAt: 30,
+        updatedAt: 30,
+      },
     ]);
 
     const e1 = await db.editions.where('workId').equals('b1').first();
@@ -98,6 +107,8 @@ describe('database migration v1 → v2 (Book → Work + audio Edition)', () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual([
       'audioFiles',
       'blobs',
+      'bookmarks',
+      'covers',
       'editions',
       'playbackStates',
       'settings',
@@ -107,12 +118,48 @@ describe('database migration v1 → v2 (Book → Work + audio Edition)', () => {
     await Dexie.delete(name);
   });
 
-  it('opens an empty database directly at v2', async () => {
+  it('opens an empty database directly at the latest version', async () => {
     const db = new BookByBookDatabase('fresh-v2');
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
     expect(await db.works.count()).toBe(0);
     db.close();
     await Dexie.delete('fresh-v2');
+  });
+});
+
+describe('database migration v2 → v3', () => {
+  it('adds coverId to existing works and creates empty covers/bookmarks tables', async () => {
+    const name = 'migration-v2-v3';
+    const v2 = new Dexie(name);
+    v2.version(2).stores({
+      works: 'id, title, updatedAt',
+      editions: 'id, workId, [workId+kind]',
+      audioFiles: 'id, editionId, &fingerprint, [editionId+index]',
+      playbackStates: 'editionId, updatedAt',
+      blobs: 'id',
+      settings: 'key',
+    });
+    await v2
+      .table('works')
+      .add({ id: 'w1', title: 'Livro', author: null, description: 'd', createdAt: 1, updatedAt: 2 });
+    v2.close();
+
+    const db = new BookByBookDatabase(name);
+    await db.open();
+    expect(db.verno).toBe(3);
+    expect(await db.works.get('w1')).toEqual({
+      id: 'w1',
+      title: 'Livro',
+      author: null,
+      description: 'd',
+      coverId: null,
+      createdAt: 1,
+      updatedAt: 2,
+    });
+    expect(await db.covers.count()).toBe(0);
+    expect(await db.bookmarks.count()).toBe(0);
+    db.close();
+    await Dexie.delete(name);
   });
 });

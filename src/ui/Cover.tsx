@@ -1,20 +1,35 @@
 import { cx } from './cx';
 
 /**
- * Generated cover for works without artwork (real covers arrive in Phase 3).
- * Deterministic: same title → same pattern, so the library feels stable.
+ * Book cover: the embedded/user image when there is one, otherwise a generated
+ * cover. Deterministic: same title → same pattern, so the library feels stable.
  */
 export function Cover({
   title,
   className,
   size = 'md',
+  src = null,
 }: {
   title: string;
+  src?: string | null;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const hue = hash(title) % 3;
   const tones = ['bg-navy', 'bg-[#0a4a73]', 'bg-[#123f5f]'];
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        className={cx(
+          'aspect-square shrink-0 rounded-xl bg-navy object-cover shadow-sm dark:ring-1 dark:ring-white/10',
+          className,
+        )}
+      />
+    );
+  }
   return (
     <div
       aria-hidden="true"
