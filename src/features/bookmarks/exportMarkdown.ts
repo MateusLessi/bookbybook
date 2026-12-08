@@ -2,9 +2,8 @@ import { bookmarksToMarkdown, type BookmarkView } from '../../domain/bookmarks';
 import type { Translate } from '../../i18n/translate';
 
 /**
- * Exports bookmarks to a Markdown file, entirely on the device. Uses the share
- * sheet where files can be shared (iOS/Android: save to Files, send to notes
- * apps); otherwise downloads the file.
+ * Exports bookmarks to a Markdown file, entirely on the device: share sheet on
+ * touch devices that can share files, download otherwise.
  */
 export async function exportBookmarks(
   views: readonly BookmarkView[],
@@ -21,7 +20,11 @@ export async function exportBookmarks(
   const name = `bookbybook-${t('bookmarks.fileName')}-${now.toISOString().slice(0, 10)}.md`;
   const file = new File([markdown], name, { type: 'text/markdown' });
 
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+  // Share sheet on touch devices (iOS/Android: save to Files, send to a notes app).
+  // Desktops download, which is what people expect there (Chrome on Windows/Linux
+  // would otherwise open the system share dialog).
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (touch && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
       return 'shared';

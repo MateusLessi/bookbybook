@@ -23,7 +23,7 @@ Install it as a PWA on iOS, Android and desktop, listen without a connection, an
 - Keyboard shortcuts on desktop (Space, ←, →) and drag-and-drop import.
 - Reads title, author and cover embedded in the files (ID3v2.3/2.4 for MP3, iTunes atoms for M4A/M4B); covers appear in the library, the player and the lock screen.
 - Edit a book's title, author, description and cover (a chosen image is re-encoded on the device to at most 800 px, which also strips EXIF/GPS data).
-- Bookmarks with notes: add from the player at the current chapter/position, search (case- and accent-insensitive), tap to jump, export as Markdown (share sheet on phones, download elsewhere).
+- Bookmarks with notes: add from the player at the current chapter/position, search (case- and accent-insensitive), tap to jump, export as Markdown (share sheet on phones and tablets, download on computers).
 - Sleep timer: 5–60 minutes of listening time or end of chapter; fades out the volume where the platform allows it.
 
 ## Architecture
