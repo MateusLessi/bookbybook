@@ -1,7 +1,19 @@
-import { BookmarkPlus, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react';
+import {
+  BookmarkPlus,
+  BookOpen,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Square,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import { formatClock, PLAYBACK_RATES as RATES } from '../../domain/progress';
 import { IconButton } from '../../ui/Button';
+import { readerHref } from '../../app/router';
+import { useReader } from '../reader/readerStore';
 import { BookmarkList } from '../bookmarks/BookmarkList';
 import { useBookmarks } from '../bookmarks/bookmarksStore';
 import { WorkCover } from '../covers/WorkCover';
@@ -24,6 +36,12 @@ export function PlayerView({ className }: { className?: string }) {
     if (!bookmarksLoaded) void refreshBookmarks();
   }, [bookmarksLoaded, refreshBookmarks]);
   if (!current) return null;
+  const readHere = () => {
+    const bookFraction = multi ? current.fraction : duration > 0 ? s.positionSec / duration : 0;
+    usePlayer.getState().setExpanded(false);
+    window.location.hash = readerHref(current.work.id);
+    void useReader.getState().open(current.work.id, { audioChapter: chapterIndex, bookFraction });
+  };
   const bookmarks = allBookmarks.filter((v) => v.bookmark.editionId === current.audioEdition?.id);
   const duration = s.durationSec ?? 0;
   const multi = chapters.length > 1;
@@ -119,6 +137,11 @@ export function PlayerView({ className }: { className?: string }) {
           </select>
         </label>
         <span className="flex items-center">
+          {current.textEdition && (
+            <IconButton label={t('player.readHere')} onClick={readHere} data-testid="read-here">
+              <BookOpen size={20} aria-hidden="true" />
+            </IconButton>
+          )}
           <SleepTimerButton multiChapter={multi} />
           <IconButton
             label={t('bookmarks.add')}

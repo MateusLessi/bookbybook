@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { container } from '../../app/container';
 import { importAudiobook, type ImportOptions } from '../../application/importAudio';
+import { importTextEdition } from '../../application/importText';
 import {
   deleteWork,
   editWork,
@@ -12,6 +13,7 @@ import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { LibraryItem, WorkId } from '../../domain/types';
 import { probeDuration } from '../../infrastructure/audio/probeDuration';
 import { readTags } from '../../infrastructure/metadata/readTags';
+import { readTextMeta } from '../../infrastructure/text/readTextMeta';
 import { useBookmarks } from '../bookmarks/bookmarksStore';
 import { forgetCoverUrl } from '../covers/coverUrls';
 import { setMediaMetadata } from '../../infrastructure/audio/mediaSession';
@@ -40,6 +42,8 @@ interface LibraryState {
   confirmImport: (mode: ImportMode, title: string) => Promise<void>;
   cancelImport: () => void;
   remove: (workId: WorkId) => Promise<void>;
+  /** Adds (or replaces) the EPUB/PDF/TXT of an existing work, e.g. the ebook of an audiobook. */
+  attachText: (workId: WorkId, file: File) => Promise<void>;
   /** Saves title/author/description/cover; keeps the open player in sync. */
   edit: (workId: WorkId, edit: WorkEdit) => Promise<void>;
   setQuery: (query: string) => void;
@@ -55,6 +59,31 @@ const deps = () => ({
   fingerprint: container.fingerprint,
   covers: container.covers,
 });
+const TEXT_NAME = /\.(epub|pdf|txt)$/i;
+const TEXT_TYPES = ['application/epub+zip', 'application/pdf', 'text/plain'];
+export const isTextFile = (f: File) => TEXT_NAME.test(f.name) || TEXT_TYPES.includes(f.type);
+
+async function runTextImport(set: Set, get: Get, files: File[], workId?: WorkId): Promise<void> {
+  set({ importing: true, lastImport: null });
+  let imported = 0;
+  const failures: ImportFailure[] = [];
+  for (const file of files) {
+    try {
+      await importTextEdition(
+        file,
+        { ...deps(), texts: container.texts },
+        { readMeta: readTextMeta, availableBytes, ...(workId ? { workId } : {}) },
+      );
+      imported++;
+    } catch (error) {
+      failures.push(failureOf(error, file.name));
+    }
+  }
+  if (imported > 0) await requestPersistentStorage();
+  await get().refresh();
+  finishImport(set, get, imported, failures);
+}
+
 const options = (title?: string): ImportOptions => ({
   probeDuration,
   availableBytes,
@@ -83,13 +112,21 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     set({ items, loaded: true });
   },
 
-  requestImport(files) {
+  requestImport(all) {
+    // Books to read (EPUB/PDF/TXT) are imported one per work; audio may need grouping.
+    const texts = all.filter(isTextFile);
+    const files = all.filter((f) => !isTextFile(f));
+    if (texts.length > 0) void runTextImport(set, get, texts);
     if (files.length === 0) return;
     if (files.length === 1) {
       void runImport(set, get, [[...files]]);
       return;
     }
     set({ pendingImport: [...files] });
+  },
+
+  async attachText(workId, file) {
+    await runTextImport(set, get, [file], workId);
   },
 
   async confirmImport(mode, title) {
@@ -151,6 +188,10 @@ async function runImport(set: Set, get: Get, groups: File[][], title?: string): 
   // Ask for persistent storage right after the user stored something valuable.
   if (imported > 0) await requestPersistentStorage();
   await get().refresh();
+  finishImport(set, get, imported, failures);
+}
+
+function finishImport(set: Set, get: Get, imported: number, failures: ImportFailure[]): void {
   const result = { imported, failures };
   set({ importing: false, lastImport: result });
   // Success needs no action: hide it after a few seconds. Errors stay until closed.

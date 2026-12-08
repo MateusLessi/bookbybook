@@ -3,10 +3,13 @@ import type {
   AudioFileId,
   Bookmark,
   BookmarkId,
+  ChapterLinks,
   Edition,
   EditionId,
   PlaybackState,
+  ReadingState,
   StorageBackend,
+  TextDocument,
   Work,
   WorkId,
 } from './types';
@@ -93,4 +96,18 @@ export interface BookmarkRepository {
   listAll(): Promise<Bookmark[]>;
   save(bookmark: Bookmark): Promise<void>;
   remove(id: BookmarkId): Promise<void>;
+}
+
+/** Text editions (EPUB/PDF/TXT): their document file, reading position and chapter links. */
+export interface TextRepository {
+  /** Saves a text edition atomically; `work` is null when attaching to an existing work. */
+  saveTextImport(work: Work | null, edition: Edition, document: TextDocument): Promise<void>;
+  documentOf(editionId: EditionId): Promise<TextDocument | undefined>;
+  findDocumentByFingerprint(fingerprint: string): Promise<TextDocument | undefined>;
+  getReading(editionId: EditionId): Promise<ReadingState | undefined>;
+  saveReading(state: ReadingState): Promise<void>;
+  getLinks(workId: WorkId): Promise<ChapterLinks | undefined>;
+  saveLinks(links: ChapterLinks): Promise<void>;
+  /** Removes a text edition with its document record, reading state and links. */
+  deleteTextEdition(edition: Edition): Promise<void>;
 }

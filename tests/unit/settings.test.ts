@@ -12,7 +12,14 @@ describe('settings', () => {
   it('rejects invalid stored values and keeps valid ones', () => {
     const fallback = defaultSettings(['en']);
     const result = sanitizeSettings(
-      { theme: 'neon', language: 'pt-BR', skipBackSec: 7, skipForwardSec: 45, defaultPlaybackRate: 9 },
+      {
+        theme: 'neon',
+        language: 'pt-BR',
+        skipBackSec: 7,
+        skipForwardSec: 45,
+        defaultPlaybackRate: 9,
+        readerFontPercent: 999,
+      },
       fallback,
     );
     expect(result).toEqual({
@@ -21,6 +28,7 @@ describe('settings', () => {
       skipBackSec: 15,
       skipForwardSec: 45,
       defaultPlaybackRate: 3,
+      readerFontPercent: 100,
     });
   });
 });

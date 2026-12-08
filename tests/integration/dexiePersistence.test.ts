@@ -4,6 +4,7 @@ import { BookByBookDatabase } from '../../src/infrastructure/db/database';
 import {
   DexieLibraryRepository,
   DexiePlaybackRepository,
+  DexieTextRepository,
 } from '../../src/infrastructure/db/dexieRepositories';
 import { DexieSettingsRepository } from '../../src/infrastructure/db/dexieSettingsRepository';
 import { IndexedDbFileStore } from '../../src/infrastructure/storage/indexedDbFileStore';
@@ -103,6 +104,40 @@ describe('Dexie persistence (IndexedDB)', () => {
     expect(await lib.editionsOf('w1')).toEqual([]);
     expect(await lib.filesOf('e1')).toEqual([]);
     expect(await new DexiePlaybackRepository(d).get('e1')).toBeUndefined();
+  });
+
+  it('stores a text edition with reading position and links, and deletes them with the work', async () => {
+    const d = open();
+    const lib = new DexieLibraryRepository(d);
+    const texts = new DexieTextRepository(d);
+    await lib.saveImport(work, edition, [file('f1', 0, 'h1')]);
+    const textEdition: Edition = { id: 'e2', workId: 'w1', kind: 'text', createdAt: 1 };
+    await texts.saveTextImport(null, textEdition, {
+      id: 'd1',
+      editionId: 'e2',
+      format: 'epub',
+      originalName: 'l.epub',
+      mimeType: 'application/epub+zip',
+      sizeBytes: 3,
+      fingerprint: 't1',
+      storage: 'indexeddb',
+      createdAt: 1,
+    });
+    await texts.saveReading({
+      editionId: 'e2',
+      location: { section: 2, offset: 0.4 },
+      fraction: 0.5,
+      updatedAt: 2,
+    });
+    await texts.saveLinks({ workId: 'w1', overrides: { 0: 1 }, updatedAt: 2 });
+    expect((await lib.editionsOf('w1')).map((e) => e.kind).sort()).toEqual(['audio', 'text']);
+    expect(await texts.findDocumentByFingerprint('t1')).toMatchObject({ id: 'd1' });
+    expect((await texts.getReading('e2'))?.location).toEqual({ section: 2, offset: 0.4 });
+
+    await lib.deleteWork('w1');
+    expect(await texts.documentOf('e2')).toBeUndefined();
+    expect(await texts.getReading('e2')).toBeUndefined();
+    expect(await texts.getLinks('w1')).toBeUndefined();
   });
 
   it('round-trips settings', async () => {

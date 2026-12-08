@@ -24,6 +24,7 @@ Install it as a PWA on iOS, Android and desktop, listen without a connection, an
 - Reads title, author and cover embedded in the files (ID3v2.3/2.4 for MP3, iTunes atoms for M4A/M4B); covers appear in the library, the player and the lock screen.
 - Edit a book's title, author, description and cover (a chosen image is re-encoded on the device to at most 800 px, which also strips EXIF/GPS data).
 - Bookmarks with notes: add from the player at the current chapter/position, search (case- and accent-insensitive), tap to jump, export as Markdown (share sheet on phones and tablets, download on computers).
+- Read and listen: import EPUB, PDF or TXT files you own (no DRM), as a new book or attached to an audiobook. The reader saves your position, has contents and text size, and "Read from here" / "Listen from here" switch between text and audio at chapter level (automatic matching with manual correction).
 - Sleep timer: 5–60 minutes of listening time or end of chapter; fades out the volume where the platform allows it.
 
 ## Architecture
@@ -81,11 +82,17 @@ Test audio is synthetic (generated sine tones). Never commit personal audiobooks
 - Duplicate detection uses a fast fingerprint (size + first and last 1 MiB), not a full SHA-256.
 - Chapters embedded inside a single M4B file are not read yet: a single M4B plays as one long chapter. Sync and statistics are planned for later phases.
 - Tag reading covers the common frames only (title, artist, album artist, album, front cover); ID3v2.2 and compressed/encrypted frames are ignored.
+- PDF pages are drawn as images: no text selection, search or screen-reader text yet. Fonts not embedded in a PDF use system fallbacks; JPEG 2000 images may not render.
+- EPUB is shown one chapter file at a time in scroll mode (no pagination); fixed-layout EPUBs and EPUB 3 Media Overlays are not supported yet. Text-audio sync is per chapter, not per sentence.
 - iOS does not allow web apps to change the volume, so the sleep timer pauses without fading out there.
 
 ## Roadmap
 
 Phase 1 foundation → Phase 2 MVP → Phase 3 chapters/metadata/bookmarks → Phase 3.5 read-along (open your own EPUB/PDF/TXT and switch between reading and listening at chapter level) → Phase 4 optional sync (Supabase) → Phase 5 statistics → Phase 6 v1.0.
+
+## Third-party software
+
+- [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) renders PDFs; [fflate](https://github.com/101arrowz/fflate) (MIT) unzips EPUBs.
 
 ## License
 

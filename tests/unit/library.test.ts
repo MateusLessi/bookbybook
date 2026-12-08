@@ -6,6 +6,7 @@ import {
   InMemoryFileStore,
   InMemoryLibrary,
   InMemoryPlaybackRepository,
+  InMemoryTexts,
 } from '../support/fakes';
 
 const item = (
@@ -33,6 +34,9 @@ const item = (
   currentChapter: 0,
   fraction: opts.played === undefined ? 0 : (opts.pos ?? 0) / 100,
   totalDurationSec: 100,
+  textEdition: null,
+  textFormat: null,
+  reading: null,
 });
 
 const items = [
@@ -69,6 +73,7 @@ describe('filterLibrary', () => {
 describe('listLibrary / deleteWork', () => {
   it('joins works with audio edition, progress and size; delete removes bytes and metadata', async () => {
     const library = new InMemoryLibrary();
+    const texts = new InMemoryTexts(library);
     const playback = new InMemoryPlaybackRepository();
     const store = new InMemoryFileStore();
     await library.saveImport(
@@ -100,16 +105,22 @@ describe('listLibrary / deleteWork', () => {
       updatedAt: 1,
     });
 
-    const [listed] = await listLibrary({ library, playback });
+    const [listed] = await listLibrary({ library, playback, texts });
     expect(listed).toMatchObject({
       totalSizeBytes: 7,
       progress: { positionSec: 5 },
       audioEdition: { id: 'e' },
     });
 
-    await deleteWork('w', { library, playback, fileStoreFor: () => store, covers: new InMemoryCoverStore() });
+    await deleteWork('w', {
+      library,
+      playback,
+      texts,
+      fileStoreFor: () => store,
+      covers: new InMemoryCoverStore(),
+    });
     expect(store.blobs.size).toBe(0);
-    expect(await listLibrary({ library, playback })).toEqual([]);
+    expect(await listLibrary({ library, playback, texts })).toEqual([]);
   });
 });
 

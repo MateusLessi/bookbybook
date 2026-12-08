@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Phase 3.5: read and listen. Import EPUB/PDF/TXT (new book or attached to an audiobook), offline reader with contents, text size and saved position; chapter-level switch between reading and listening with automatic matching and manual correction. IndexedDB schema v4.
 - Phase 3: embedded metadata (ID3v2.3/2.4, MP4 iTunes atoms) for title, author and cover, with covers shown in the library, player and lock-screen artwork; edit title, author, description and cover; bookmarks with notes, search and Markdown export; sleep timer (minutes of listening or end of chapter).
 - IndexedDB schema v3 (covers and bookmarks tables) with migration test.
 - Phase 2 (MVP): multi-file audiobooks — importing several files asks whether they are one book (chapters in natural file-name order, suggested title) or separate books; chapter list, previous/next chapter (also from headset/lock-screen track buttons on multi-chapter books), automatic continuation to the next chapter, whole-book progress.

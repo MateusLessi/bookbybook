@@ -13,6 +13,7 @@ import { ImportDialog } from '../features/library/ImportDialog';
 import { LibraryScreen } from '../features/library/LibraryScreen';
 import { useLibrary } from '../features/library/libraryStore';
 import { FullPlayerSheet } from '../features/player/FullPlayerSheet';
+import { ReaderScreen } from '../features/reader/ReaderScreen';
 import { MiniPlayer } from '../features/player/MiniPlayer';
 import { PlayerView } from '../features/player/PlayerView';
 import { usePlayer } from '../features/player/playerStore';
@@ -22,7 +23,7 @@ import { StorageScreen } from '../features/storage/StorageScreen';
 import type { MessageKey } from '../i18n/translate';
 import { cx } from '../ui/cx';
 import { useMediaQuery, useOnline } from '../ui/useMediaQuery';
-import { hrefFor, useRoute, type Route } from './router';
+import { hrefFor, useLocation, useRoute, type Route } from './router';
 import { Toasts } from './Toasts';
 
 const NAV: { route: Route; label: MessageKey; icon: ReactNode }[] = [
@@ -41,6 +42,7 @@ const NAV: { route: Route; label: MessageKey; icon: ReactNode }[] = [
 export function App() {
   const t = useSettings((s) => s.t);
   const route = useRoute();
+  const location = useLocation();
   const sideNav = useMediaQuery('(min-width: 768px)');
   const wide = useMediaQuery('(min-width: 1024px)');
   const hasCurrent = usePlayer((s) => s.current !== null);
@@ -90,7 +92,8 @@ export function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         {!sideNav && <TopBar />}
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-40 md:px-8 md:pt-8">
-          {route === 'library' && <LibraryScreen />}
+          {location.route === 'read' && <ReaderScreen workId={location.workId} />}
+          {location.route === 'library' && <LibraryScreen />}
           {route === 'bookmarks' && <BookmarksScreen />}
           {route === 'storage' && <StorageScreen />}
           {route === 'settings' && <SettingsScreen />}

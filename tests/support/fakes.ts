@@ -8,8 +8,18 @@ import type {
   FileStore,
   LibraryRepository,
   PlaybackRepository,
+  TextRepository,
 } from '../../src/domain/ports';
-import type { AudioFile, Bookmark, Edition, PlaybackState, Work } from '../../src/domain/types';
+import type {
+  AudioFile,
+  Bookmark,
+  ChapterLinks,
+  Edition,
+  PlaybackState,
+  ReadingState,
+  TextDocument,
+  Work,
+} from '../../src/domain/types';
 
 export class FakeClock implements Clock {
   constructor(public time = 1_000_000) {}
@@ -161,5 +171,41 @@ export class FakeEngine implements AudioEngine {
   }
   emit(e: AudioEngineEvent) {
     this.listeners.get(e)?.forEach((l) => l());
+  }
+}
+
+export class InMemoryTexts implements TextRepository {
+  readonly documents = new Map<string, TextDocument>();
+  readonly readings = new Map<string, ReadingState>();
+  readonly links = new Map<string, ChapterLinks>();
+  constructor(private readonly library: InMemoryLibrary) {}
+  async saveTextImport(work: Work | null, edition: Edition, document: TextDocument) {
+    if (work) this.library.works.set(work.id, work);
+    this.library.editions.set(edition.id, edition);
+    this.documents.set(document.id, document);
+  }
+  async documentOf(editionId: string) {
+    return [...this.documents.values()].find((d) => d.editionId === editionId);
+  }
+  async findDocumentByFingerprint(fp: string) {
+    return [...this.documents.values()].find((d) => d.fingerprint === fp);
+  }
+  async getReading(editionId: string) {
+    return this.readings.get(editionId);
+  }
+  async saveReading(state: ReadingState) {
+    this.readings.set(state.editionId, state);
+  }
+  async getLinks(workId: string) {
+    return this.links.get(workId);
+  }
+  async saveLinks(links: ChapterLinks) {
+    this.links.set(links.workId, links);
+  }
+  async deleteTextEdition(edition: Edition) {
+    for (const [id, d] of this.documents) if (d.editionId === edition.id) this.documents.delete(id);
+    this.readings.delete(edition.id);
+    this.links.delete(edition.workId);
+    this.library.editions.delete(edition.id);
   }
 }

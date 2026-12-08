@@ -1,5 +1,6 @@
-import { BookOpen, Pencil, Search, Trash2, Upload } from 'lucide-react';
+import { BookOpen, FilePlus, Pencil, Search, Trash2, Upload } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { readerHref } from '../../app/router';
 import { filterLibrary, sortLibrary, type LibrarySort } from '../../application/library';
 import { formatClock } from '../../domain/progress';
 import type { LibraryItem } from '../../domain/types';
@@ -17,6 +18,7 @@ import { useLibrary } from './libraryStore';
 
 const SORTS: LibrarySort[] = ['recent', 'title', 'author', 'progress'];
 const ACCEPTED_AUDIO = '.mp3,.m4a,.m4b,audio/mpeg,audio/mp4,audio/x-m4a,audio/x-m4b';
+const ACCEPTED_TEXT = '.epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain';
 
 export function LibraryScreen() {
   const t = useSettings((s) => s.t);
@@ -42,7 +44,7 @@ export function LibraryScreen() {
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED_AUDIO}
+        accept={`${ACCEPTED_AUDIO},${ACCEPTED_TEXT}`}
         multiple
         disabled={importing}
         onChange={onInput}
@@ -147,7 +149,9 @@ function LibraryCard({
 }) {
   const t = useSettings((s) => s.t);
   const open = usePlayer((s) => s.open);
-  const { work, progress, fraction, chapterCount, currentChapter } = item;
+  const attachText = useLibrary((s) => s.attachText);
+  const { work, progress, fraction, chapterCount, currentChapter, audioEdition, textEdition, reading } = item;
+  const readPercent = Math.round((reading?.fraction ?? 0) * 100);
   const started =
     progress !== null && !progress.completed && (progress.positionSec > 0 || currentChapter > 0);
 
@@ -155,31 +159,73 @@ function LibraryCard({
     chapterCount > 1
       ? t('library.chapterOf', { chapter: currentChapter + 1, total: chapterCount })
       : formatClock(progress?.positionSec ?? 0);
-  const status = progress?.completed
-    ? t('library.completed')
-    : started
-      ? t('library.progress', { percent: Math.round(fraction * 100), where })
-      : chapterCount > 1
-        ? t('library.chapters', { count: chapterCount })
-        : t('library.notStarted');
+  const status = !audioEdition
+    ? reading
+      ? t('library.readPercent', { percent: readPercent })
+      : t('library.notStartedReading')
+    : progress?.completed
+      ? t('library.completed')
+      : started
+        ? t('library.progress', { percent: Math.round(fraction * 100), where })
+        : chapterCount > 1
+          ? t('library.chapters', { count: chapterCount })
+          : t('library.notStarted');
 
   return (
     <li className="group flex min-w-0 flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => void open(item)}
-        className="relative block rounded-xl text-left"
-        aria-label={`${started ? t('library.resume') : t('library.play')} ${work.title}`}
-      >
-        <WorkCover work={work} className="w-full transition group-hover:brightness-110" />
-      </button>
+      {audioEdition ? (
+        <button
+          type="button"
+          onClick={() => void open(item)}
+          className="relative block rounded-xl text-left"
+          aria-label={`${started ? t('library.resume') : t('library.play')} ${work.title}`}
+        >
+          <WorkCover work={work} className="w-full transition group-hover:brightness-110" />
+        </button>
+      ) : (
+        <a
+          href={readerHref(work.id)}
+          className="relative block rounded-xl"
+          aria-label={`${t('library.read')} ${work.title}`}
+        >
+          <WorkCover work={work} className="w-full transition group-hover:brightness-110" />
+        </a>
+      )}
       <div className="min-w-0">
         <p className="truncate font-medium" title={work.title}>
           {work.title}
         </p>
         <p className="truncate text-sm text-muted">{work.author ?? t('library.unknownAuthor')}</p>
       </div>
-      <ProgressBar value={fraction} />
+      {audioEdition && textEdition && (
+        <a
+          href={readerHref(work.id)}
+          className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-full border border-line px-3 text-xs font-medium hover:bg-surface-2"
+          aria-label={`${t('library.read')} ${work.title}`}
+        >
+          <BookOpen size={14} aria-hidden="true" />
+          {t('library.read')}
+          {reading ? ` · ${String(readPercent)}%` : ''}
+        </a>
+      )}
+      {audioEdition && !textEdition && (
+        <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-full border border-dashed border-line px-3 text-xs text-muted focus-within:ring-2 focus-within:ring-accent hover:bg-surface-2">
+          <FilePlus size={14} aria-hidden="true" />
+          {t('library.addText')}
+          <input
+            type="file"
+            accept={ACCEPTED_TEXT}
+            className="sr-only"
+            aria-label={t('library.addTextLabel', { title: work.title })}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void attachText(work.id, file);
+            }}
+          />
+        </label>
+      )}
+      <ProgressBar value={audioEdition ? fraction : (reading?.fraction ?? 0)} />
       <div className="flex items-center justify-between gap-1">
         <p className="truncate text-xs text-muted" data-testid="book-progress">
           {status}

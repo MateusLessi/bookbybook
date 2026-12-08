@@ -9,7 +9,11 @@ export interface Settings {
   skipBackSec: number;
   skipForwardSec: number;
   defaultPlaybackRate: number;
+  /** Reader text size, percent of the default. */
+  readerFontPercent: number;
 }
+
+export const READER_FONT_OPTIONS = [80, 90, 100, 115, 130, 150, 175, 200] as const;
 
 export const SKIP_OPTIONS_SEC = [5, 10, 15, 30, 45, 60] as const;
 
@@ -21,6 +25,7 @@ export function defaultSettings(preferredLanguages: readonly string[]): Settings
     skipBackSec: 15,
     skipForwardSec: 30,
     defaultPlaybackRate: 1,
+    readerFontPercent: 100,
   };
 }
 
@@ -42,5 +47,6 @@ export function sanitizeSettings(
       typeof raw.defaultPlaybackRate === 'number' && Number.isFinite(raw.defaultPlaybackRate)
         ? clampPlaybackRate(raw.defaultPlaybackRate)
         : fallback.defaultPlaybackRate,
+    readerFontPercent: pick<number>(raw.readerFontPercent, READER_FONT_OPTIONS, fallback.readerFontPercent),
   };
 }

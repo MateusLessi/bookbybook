@@ -1,6 +1,7 @@
 import { BookByBookDatabase } from '../infrastructure/db/database';
 import {
   DexieBookmarkRepository,
+  DexieTextRepository,
   DexieCoverStore,
   DexieLibraryRepository,
   DexiePlaybackRepository,
@@ -32,6 +33,7 @@ export const container = {
   settings: new DexieSettingsRepository(db),
   covers: new DexieCoverStore(db),
   bookmarks: new DexieBookmarkRepository(db),
+  texts: new DexieTextRepository(db),
   fileStore: (opfs ?? idb) as FileStore,
   fileStoreFor: (backend: StorageBackend): FileStore => (backend === 'opfs' && opfs ? opfs : idb),
   fingerprint: quickFingerprint,

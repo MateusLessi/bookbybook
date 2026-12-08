@@ -3,15 +3,19 @@ import type {
   CoverStore,
   LibraryRepository,
   PlaybackRepository,
+  TextRepository,
 } from '../../domain/ports';
 import type {
   AudioFile,
   AudioFileId,
   Bookmark,
   BookmarkId,
+  ChapterLinks,
   Edition,
   EditionId,
   PlaybackState,
+  ReadingState,
+  TextDocument,
   Work,
   WorkId,
 } from '../../domain/types';
@@ -63,12 +67,26 @@ export class DexieLibraryRepository implements LibraryRepository {
   }
 
   async deleteWork(id: WorkId): Promise<void> {
-    const { works, editions, audioFiles, playbackStates, bookmarks } = this.db;
-    await this.db.transaction('rw', [works, editions, audioFiles, playbackStates, bookmarks], async () => {
+    const { works, editions, audioFiles, playbackStates, bookmarks, documents, readingStates, chapterLinks } =
+      this.db;
+    const tables = [
+      works,
+      editions,
+      audioFiles,
+      playbackStates,
+      bookmarks,
+      documents,
+      readingStates,
+      chapterLinks,
+    ];
+    await this.db.transaction('rw', tables, async () => {
       await bookmarks.where('workId').equals(id).delete();
+      await chapterLinks.delete(id);
       const editionIds = await editions.where('workId').equals(id).primaryKeys();
       await audioFiles.where('editionId').anyOf(editionIds).delete();
+      await documents.where('editionId').anyOf(editionIds).delete();
       await playbackStates.bulkDelete(editionIds);
+      await readingStates.bulkDelete(editionIds);
       await editions.bulkDelete(editionIds);
       await works.delete(id);
     });
@@ -120,5 +138,52 @@ export class DexieBookmarkRepository implements BookmarkRepository {
 
   async remove(id: BookmarkId): Promise<void> {
     await this.db.bookmarks.delete(id);
+  }
+}
+
+export class DexieTextRepository implements TextRepository {
+  constructor(private readonly db: BookByBookDatabase) {}
+
+  async saveTextImport(work: Work | null, edition: Edition, document: TextDocument): Promise<void> {
+    const { works, editions, documents } = this.db;
+    await this.db.transaction('rw', [works, editions, documents], async () => {
+      if (work) await works.put(work);
+      await editions.put(edition);
+      await documents.put(document);
+    });
+  }
+
+  documentOf(editionId: EditionId): Promise<TextDocument | undefined> {
+    return this.db.documents.where('editionId').equals(editionId).first();
+  }
+
+  findDocumentByFingerprint(fingerprint: string): Promise<TextDocument | undefined> {
+    return this.db.documents.where('fingerprint').equals(fingerprint).first();
+  }
+
+  getReading(editionId: EditionId): Promise<ReadingState | undefined> {
+    return this.db.readingStates.get(editionId);
+  }
+
+  async saveReading(state: ReadingState): Promise<void> {
+    await this.db.readingStates.put(state);
+  }
+
+  getLinks(workId: WorkId): Promise<ChapterLinks | undefined> {
+    return this.db.chapterLinks.get(workId);
+  }
+
+  async saveLinks(links: ChapterLinks): Promise<void> {
+    await this.db.chapterLinks.put(links);
+  }
+
+  async deleteTextEdition(edition: Edition): Promise<void> {
+    const { editions, documents, readingStates, chapterLinks } = this.db;
+    await this.db.transaction('rw', [editions, documents, readingStates, chapterLinks], async () => {
+      await documents.where('editionId').equals(edition.id).delete();
+      await readingStates.delete(edition.id);
+      await chapterLinks.delete(edition.workId);
+      await editions.delete(edition.id);
+    });
   }
 }

@@ -17,6 +17,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "connect-src 'self'",
+  "font-src 'self' blob: data:",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -57,7 +58,9 @@ export default defineConfig({
       // Audio never goes through the service worker: it is read from OPFS/IndexedDB
       // and played through blob: URLs. The SW only precaches the app shell.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webmanifest}'],
+        // pdf.js (+ worker) is large but needed offline to open PDFs.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
       },

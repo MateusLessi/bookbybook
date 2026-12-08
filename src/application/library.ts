@@ -1,7 +1,13 @@
 import { bookProgress, totalDuration } from '../domain/chapters';
 import { DomainError } from '../domain/errors';
 import { MAX_COVER_BYTES, sniffImage } from '../domain/image';
-import type { CoverStore, FileStore, LibraryRepository, PlaybackRepository } from '../domain/ports';
+import type {
+  CoverStore,
+  FileStore,
+  LibraryRepository,
+  PlaybackRepository,
+  TextRepository,
+} from '../domain/ports';
 import type { LibraryItem, StorageBackend, WorkId } from '../domain/types';
 
 export interface LibraryDeps {
@@ -9,17 +15,23 @@ export interface LibraryDeps {
   playback: PlaybackRepository;
   fileStoreFor: (backend: StorageBackend) => FileStore;
   covers: CoverStore;
+  texts: TextRepository;
 }
 
 export type LibrarySort = 'recent' | 'title' | 'author' | 'progress';
 
 /** Builds the library view: each work with its audio edition, progress and size. */
-export async function listLibrary(deps: Pick<LibraryDeps, 'library' | 'playback'>): Promise<LibraryItem[]> {
+export async function listLibrary(
+  deps: Pick<LibraryDeps, 'library' | 'playback' | 'texts'>,
+): Promise<LibraryItem[]> {
   const works = await deps.library.listWorks();
   return Promise.all(
     works.map(async (work) => {
       const editions = await deps.library.editionsOf(work.id);
       const audioEdition = editions.find((e) => e.kind === 'audio') ?? null;
+      const textEdition = editions.find((e) => e.kind === 'text') ?? null;
+      const document = textEdition ? await deps.texts.documentOf(textEdition.id) : undefined;
+      const reading = textEdition ? ((await deps.texts.getReading(textEdition.id)) ?? null) : null;
       const files = audioEdition ? await deps.library.filesOf(audioEdition.id) : [];
       const progress = audioEdition ? ((await deps.playback.get(audioEdition.id)) ?? null) : null;
       const found = progress ? files.findIndex((f) => f.id === progress.fileId) : -1;
@@ -38,6 +50,9 @@ export async function listLibrary(deps: Pick<LibraryDeps, 'library' | 'playback'
         currentChapter,
         fraction,
         totalDurationSec: totalDuration(files),
+        textEdition,
+        textFormat: document?.format ?? null,
+        reading,
       };
     }),
   );
@@ -84,6 +99,8 @@ export async function deleteWork(workId: WorkId, deps: LibraryDeps): Promise<voi
   for (const edition of editions) {
     const files = await deps.library.filesOf(edition.id);
     await Promise.all(files.map((f) => deps.fileStoreFor(f.storage).remove(f.id)));
+    const document = edition.kind === 'text' ? await deps.texts.documentOf(edition.id) : undefined;
+    if (document) await deps.fileStoreFor(document.storage).remove(document.id);
   }
   await deps.library.deleteWork(workId);
 }

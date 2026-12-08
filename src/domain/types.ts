@@ -73,6 +73,10 @@ export interface LibraryItem {
   fraction: number;
   /** Sum of chapter durations, or null while some are unknown. */
   totalDurationSec: number | null;
+  /** Text edition (EPUB/PDF/TXT) and where the reader stopped, when there is one. */
+  textEdition: Edition | null;
+  textFormat: 'epub' | 'pdf' | 'txt' | null;
+  reading: ReadingState | null;
 }
 
 export type BookmarkId = string;
@@ -87,5 +91,48 @@ export interface Bookmark {
   title: string;
   note: string;
   createdAt: number;
+  updatedAt: number;
+}
+
+export type TextDocumentId = string;
+
+/** The file of a text edition (EPUB, PDF or TXT). Stored like audio (OPFS or IndexedDB). */
+export interface TextDocument {
+  readonly id: TextDocumentId;
+  readonly editionId: EditionId;
+  readonly format: 'epub' | 'pdf' | 'txt';
+  readonly originalName: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly fingerprint: string;
+  readonly storage: StorageBackend;
+  createdAt: number;
+}
+
+/**
+ * Where the reader is. `section` is an EPUB spine item, a PDF page or a TXT
+ * chapter; `offset` is the fraction (0..1) scrolled inside it.
+ */
+export interface TextLocation {
+  section: number;
+  offset: number;
+}
+
+export interface ReadingState {
+  readonly editionId: EditionId;
+  location: TextLocation;
+  /** Fraction of the whole document (0..1), for progress bars. */
+  fraction: number;
+  updatedAt: number;
+}
+
+/**
+ * Manual corrections of the chapter mapping between a work's audio and text
+ * editions: audio chapter index → text chapter index. Chapters without an entry
+ * use the automatic mapping.
+ */
+export interface ChapterLinks {
+  readonly workId: WorkId;
+  overrides: Record<number, number>;
   updatedAt: number;
 }

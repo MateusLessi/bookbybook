@@ -20,3 +20,7 @@ Only results actually executed are recorded. "—" means not tested yet.
 | Bookmarks: create, search, jump, export Markdown | ✅ 2026-12-08 (download) | — (share sheet) | — (share sheet) | — | — |
 | Sleep timer (minutes, end of chapter) | ✅ 2026-12-08 (controlled clock) | — | — | — | — |
 | Sleep timer with screen locked | not testable headless | — | — | — | — |
+| EPUB reader (scripts blocked, links, contents, position) | ✅ 2026-12-08 | — | — | — | — |
+| TXT and PDF readers | ✅ 2026-12-08 | — | — | — | — |
+| Read here / listen here (chapter level) | ✅ 2026-12-08 | — | — | — | — |
+| Large PDF (hundreds of pages) memory | not tested | — | — | — | — |

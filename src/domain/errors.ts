@@ -6,7 +6,9 @@ export type DomainErrorCode =
   | 'file-missing'
   | 'insufficient-space'
   | 'invalid-title'
-  | 'unsupported-image';
+  | 'unsupported-image'
+  | 'unsupported-text'
+  | 'drm-protected';
 
 export class DomainError extends Error {
   constructor(

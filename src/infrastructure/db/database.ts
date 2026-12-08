@@ -1,5 +1,14 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
-import type { AudioFile, Bookmark, Edition, PlaybackState, Work } from '../../domain/types';
+import type {
+  AudioFile,
+  Bookmark,
+  ChapterLinks,
+  Edition,
+  PlaybackState,
+  ReadingState,
+  TextDocument,
+  Work,
+} from '../../domain/types';
 
 /** Raw audio bytes, used only when OPFS is unavailable (fallback backend). */
 export interface StoredBlob {
@@ -31,6 +40,9 @@ export class BookByBookDatabase extends Dexie {
   settings!: EntityTable<SettingRow, 'key'>;
   covers!: EntityTable<StoredCover, 'id'>;
   bookmarks!: EntityTable<Bookmark, 'id'>;
+  documents!: EntityTable<TextDocument, 'id'>;
+  readingStates!: EntityTable<ReadingState, 'editionId'>;
+  chapterLinks!: EntityTable<ChapterLinks, 'workId'>;
 
   constructor(name = 'bookbybook') {
     super(name);
@@ -71,6 +83,13 @@ export class BookByBookDatabase extends Dexie {
             work.coverId ??= null;
           });
       });
+
+    // v4 — text editions (Phase 3.5): document files, reading positions, chapter links. New tables only.
+    this.version(4).stores({
+      documents: 'id, editionId, &fingerprint',
+      readingStates: 'editionId, updatedAt',
+      chapterLinks: 'workId',
+    });
   }
 }
 
