@@ -14,3 +14,9 @@ Only results actually executed are recorded. "—" means not tested yet.
 | Lock-screen controls after 1 min paused | not testable headless | — | — | — | — |
 | Bluetooth headset buttons | not testable headless | — | — | — | — |
 | `storage.persist()` granted | — | — | — | — | — |
+| Tags and cover from MP3 (ID3v2.3/2.4) and M4B | ✅ 2026-12-08 | — | — | — | — |
+| Cover as lock-screen artwork | not testable headless (metadata set ✅) | — | — | — | — |
+| Edit book, choose cover image | ✅ 2026-12-08 | — | — | — | — |
+| Bookmarks: create, search, jump, export Markdown | ✅ 2026-12-08 (download) | — (share sheet) | — (share sheet) | — | — |
+| Sleep timer (minutes, end of chapter) | ✅ 2026-12-08 (controlled clock) | — | — | — | — |
+| Sleep timer with screen locked | not testable headless | — | — | — | — |

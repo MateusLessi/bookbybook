@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Phase 3: embedded metadata (ID3v2.3/2.4, MP4 iTunes atoms) for title, author and cover, with covers shown in the library, player and lock-screen artwork; edit title, author, description and cover; bookmarks with notes, search and Markdown export; sleep timer (minutes of listening or end of chapter).
+- IndexedDB schema v3 (covers and bookmarks tables) with migration test.
 - Phase 2 (MVP): multi-file audiobooks — importing several files asks whether they are one book (chapters in natural file-name order, suggested title) or separate books; chapter list, previous/next chapter (also from headset/lock-screen track buttons on multi-chapter books), automatic continuation to the next chapter, whole-book progress.
 - Free-space check before importing; all-or-nothing import with rollback.
 - iPhone install guide shown in Safari tabs; in-app delete confirmation dialog.

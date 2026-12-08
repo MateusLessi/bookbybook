@@ -1,46 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PlayerController } from '../../src/application/playerController';
-import type { AudioEngine, AudioEngineEvent, AudioEngineSnapshot } from '../../src/domain/ports';
 import type { Edition } from '../../src/domain/types';
-import { FakeClock, InMemoryFileStore, InMemoryLibrary, InMemoryPlaybackRepository } from '../support/fakes';
-
-class FakeEngine implements AudioEngine {
-  state: AudioEngineSnapshot = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
-  loadedAt: number | null = null;
-  private readonly listeners = new Map<AudioEngineEvent, Set<() => void>>();
-  async load(_: Blob, start: number, rate: number) {
-    this.loadedAt = start;
-    this.state = { playing: false, positionSec: start, durationSec: 600, playbackRate: rate };
-  }
-  unload() {
-    this.state = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
-  }
-  async play() {
-    this.state.playing = true;
-  }
-  pause() {
-    this.state.playing = false;
-    this.emit('pause');
-  }
-  seek(p: number) {
-    this.state.positionSec = p;
-    this.emit('seeked');
-  }
-  setPlaybackRate(r: number) {
-    this.state.playbackRate = r;
-  }
-  snapshot() {
-    return { ...this.state };
-  }
-  on(e: AudioEngineEvent, l: () => void) {
-    if (!this.listeners.has(e)) this.listeners.set(e, new Set());
-    this.listeners.get(e)!.add(l);
-    return () => this.listeners.get(e)!.delete(l);
-  }
-  emit(e: AudioEngineEvent) {
-    this.listeners.get(e)?.forEach((l) => l());
-  }
-}
+import {
+  FakeClock,
+  FakeEngine,
+  InMemoryFileStore,
+  InMemoryLibrary,
+  InMemoryPlaybackRepository,
+} from '../support/fakes';
 
 async function setup(withBytes = true, chapters = 1) {
   const engine = new FakeEngine();
@@ -197,6 +164,26 @@ describe('PlayerController', () => {
       expect(engine.state.positionSec).toBe(7);
       await controller.jumpTo('missing', 1);
       expect(controller.currentChapterIndex).toBe(2);
+    });
+
+    it('with the sleep timer armed, stops at the end of the chapter, paused at the next one', async () => {
+      const { engine, edition, controller } = await setup(true, 2);
+      let stopped = 0;
+      (
+        controller as unknown as { events: { onStoppedAtChapterEnd?: () => void } }
+      ).events.onStoppedAtChapterEnd = () => {
+        stopped++;
+      };
+      await controller.open(edition, { autoplay: true, defaultRate: 1 });
+      controller.stopAtChapterEnd = true;
+      engine.state.positionSec = 600;
+      engine.emit('ended');
+      await flush();
+      expect(stopped).toBe(1);
+      expect(controller.currentChapterIndex).toBe(1);
+      expect(engine.state.playing).toBe(false);
+      expect(engine.loadedAt).toBe(0);
+      expect(controller.stopAtChapterEnd).toBe(false);
     });
   });
 });

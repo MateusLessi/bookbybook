@@ -1,4 +1,7 @@
 import type {
+  AudioEngine,
+  AudioEngineEvent,
+  AudioEngineSnapshot,
   BookmarkRepository,
   Clock,
   CoverStore,
@@ -115,5 +118,48 @@ export class InMemoryBookmarks implements BookmarkRepository {
   }
   async remove(id: string) {
     this.items.delete(id);
+  }
+}
+
+export class FakeEngine implements AudioEngine {
+  state: AudioEngineSnapshot = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
+  loadedAt: number | null = null;
+  private readonly listeners = new Map<AudioEngineEvent, Set<() => void>>();
+  async load(_: Blob, start: number, rate: number) {
+    this.loadedAt = start;
+    this.state = { playing: false, positionSec: start, durationSec: 600, playbackRate: rate };
+  }
+  unload() {
+    this.state = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
+  }
+  volume = 1;
+  async play() {
+    this.state.playing = true;
+    this.emit('play');
+  }
+  pause() {
+    this.state.playing = false;
+    this.emit('pause');
+  }
+  seek(p: number) {
+    this.state.positionSec = p;
+    this.emit('seeked');
+  }
+  setVolume(v: number) {
+    this.volume = v;
+  }
+  setPlaybackRate(r: number) {
+    this.state.playbackRate = r;
+  }
+  snapshot() {
+    return { ...this.state };
+  }
+  on(e: AudioEngineEvent, l: () => void) {
+    if (!this.listeners.has(e)) this.listeners.set(e, new Set());
+    this.listeners.get(e)!.add(l);
+    return () => this.listeners.get(e)!.delete(l);
+  }
+  emit(e: AudioEngineEvent) {
+    this.listeners.get(e)?.forEach((l) => l());
   }
 }

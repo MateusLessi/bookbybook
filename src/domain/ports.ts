@@ -70,6 +70,8 @@ export interface AudioEngine {
   pause(): void;
   seek(positionSec: number): void;
   setPlaybackRate(rate: number): void;
+  /** 0–1. Best effort: iOS ignores programmatic volume (hardware buttons only). */
+  setVolume(volume: number): void;
   snapshot(): AudioEngineSnapshot;
   on(event: AudioEngineEvent, listener: () => void): () => void;
 }

@@ -27,6 +27,8 @@ export interface PlayerEvents {
   onChapterChange?: (index: number, chapters: readonly AudioFile[]) => void;
   /** Auto-advance failed (e.g. next chapter missing on this device). */
   onError?: (error: unknown) => void;
+  /** The sleep timer stopped playback at the end of a chapter. */
+  onStoppedAtChapterEnd?: () => void;
 }
 
 /** Restart the current chapter instead of going back when past this point. */
@@ -172,13 +174,20 @@ export class PlayerController {
     else this.save(true);
   }
 
+  /** Sleep timer "end of chapter": the next `ended` loads the next chapter paused instead of playing it. */
+  stopAtChapterEnd = false;
+
   private async onEnded(): Promise<void> {
+    const stop = this.stopAtChapterEnd;
+    this.stopAtChapterEnd = false;
+    if (stop) this.events.onStoppedAtChapterEnd?.();
     if (isLastChapter(this.chapters, this.chapterIndex)) {
       this.save(true); // records completion
       return;
     }
     try {
-      await this.goToChapter(this.chapterIndex + 1, { autoplay: true });
+      // Paused at the start of the next chapter, so resuming continues the book.
+      await this.goToChapter(this.chapterIndex + 1, { autoplay: !stop });
     } catch (error) {
       this.events.onError?.(error);
     }

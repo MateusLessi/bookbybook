@@ -8,6 +8,7 @@ import { WorkCover } from '../covers/WorkCover';
 import { cx } from '../../ui/cx';
 import { useSettings } from '../settings/settingsStore';
 import { usePlayer } from './playerStore';
+import { SleepTimerButton } from './SleepTimerButton';
 
 /** Full player content, used in the tablet/desktop side panel and the mobile full-screen sheet. */
 export function PlayerView({ className }: { className?: string }) {
@@ -117,7 +118,8 @@ export function PlayerView({ className }: { className?: string }) {
             ))}
           </select>
         </label>
-        <span className="flex">
+        <span className="flex items-center">
+          <SleepTimerButton multiChapter={multi} />
           <IconButton
             label={t('bookmarks.add')}
             onClick={() => void addBookmark()}

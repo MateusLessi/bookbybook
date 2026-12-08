@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { container } from '../../app/container';
+import { SleepTimer, type SleepTimerState } from '../../application/sleepTimer';
 import { PlayerController } from '../../application/playerController';
 import { DomainError, type DomainErrorCode } from '../../domain/errors';
 import type { AudioEngine, AudioEngineSnapshot } from '../../domain/ports';
@@ -36,6 +37,9 @@ interface PlayerState {
   goToChapter: (index: number) => Promise<void>;
   /** Opens the book if needed and jumps to a chapter position (bookmarks). */
   jumpTo: (item: LibraryItem, fileId: string, positionSec: number) => Promise<void>;
+  sleep: SleepTimerState;
+  /** minutes, 'end-of-chapter', or null to turn the timer off. */
+  setSleepTimer: (choice: number | 'end-of-chapter' | null) => void;
   /** Where playback is now, for creating a bookmark. */
   position: () => { workId: string; editionId: string; fileId: string; positionSec: number } | null;
   setExpanded: (expanded: boolean) => void;
@@ -45,6 +49,7 @@ interface PlayerState {
 let engine: AudioEngine | null = null;
 let controller: PlayerController | null = null;
 let unbindMediaSession: (() => void) | null = null;
+let sleepTimer: SleepTimer | null = null;
 
 const toInfo = (files: readonly AudioFile[]): ChapterInfo[] =>
   files.map((f) => ({ name: f.originalName.replace(/\.[^.]+$/, ''), durationSec: f.durationSec }));
@@ -75,6 +80,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   chapterIndex: 0,
   error: null,
   expanded: false,
+  sleep: { mode: 'off' },
 
   attach(audio) {
     const e = new HtmlAudioEngine(audio);
@@ -95,6 +101,26 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         onError: (error) => {
           set({ error: errorOf(error) });
         },
+        onStoppedAtChapterEnd: () => sleepTimer?.chapterEndReached(),
+      },
+    );
+    const ctrl = controller;
+    sleepTimer = new SleepTimer(
+      {
+        engine: e,
+        now: () => Date.now(),
+        every: (ms, fn) => {
+          const id = window.setInterval(fn, ms);
+          return () => {
+            window.clearInterval(id);
+          };
+        },
+        stopAtChapterEnd: (on) => {
+          ctrl.stopAtChapterEnd = on;
+        },
+      },
+      (sleep) => {
+        set({ sleep });
       },
     );
     const refresh = () => {
@@ -116,6 +142,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       });
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
+      sleepTimer?.stop();
+      sleepTimer = null;
       controller?.dispose();
       engine = null;
       controller = null;
@@ -151,6 +179,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   async close() {
+    sleepTimer?.stop();
     await controller?.close();
     unbindMediaSession?.();
     unbindMediaSession = null;
@@ -177,6 +206,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
   async goToChapter(index) {
     await guard(set, () => controller?.goToChapter(index, { autoplay: true }));
+  },
+
+  setSleepTimer(choice) {
+    if (!sleepTimer) return;
+    if (choice === null) sleepTimer.stop();
+    else if (choice === 'end-of-chapter') sleepTimer.startEndOfChapter();
+    else sleepTimer.startMinutes(choice);
   },
 
   async jumpTo(item, fileId, positionSec) {

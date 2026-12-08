@@ -21,6 +21,10 @@ Install it as a PWA on iOS, Android and desktop, listen without a connection, an
 - Responsive layout: bottom navigation and full-screen player on phones, side navigation on tablets, library and player side by side on wide screens.
 - Search and sort (recent, title, author, progress); light/dark/automatic theme; Portuguese (Brazil) and English.
 - Keyboard shortcuts on desktop (Space, ←, →) and drag-and-drop import.
+- Reads title, author and cover embedded in the files (ID3v2.3/2.4 for MP3, iTunes atoms for M4A/M4B); covers appear in the library, the player and the lock screen.
+- Edit a book's title, author, description and cover (a chosen image is re-encoded on the device to at most 800 px, which also strips EXIF/GPS data).
+- Bookmarks with notes: add from the player at the current chapter/position, search (case- and accent-insensitive), tap to jump, export as Markdown (share sheet on phones, download elsewhere).
+- Sleep timer: 5–60 minutes of listening time or end of chapter; fades out the volume where the platform allows it.
 
 ## Architecture
 
@@ -75,8 +79,9 @@ Test audio is synthetic (generated sine tones). Never commit personal audiobooks
 
 - Not yet validated on physical devices (iPhone, Android tablet, Windows). See the compatibility checklist in the Phase 0 analysis.
 - Duplicate detection uses a fast fingerprint (size + first and last 1 MiB), not a full SHA-256.
-- Chapters embedded inside a single M4B file are not read yet (Phase 3); covers, bookmarks, sync and statistics are planned for later phases.
-- Covers are generated placeholders; real artwork extraction is Phase 3.
+- Chapters embedded inside a single M4B file are not read yet: a single M4B plays as one long chapter. Sync and statistics are planned for later phases.
+- Tag reading covers the common frames only (title, artist, album artist, album, front cover); ID3v2.2 and compressed/encrypted frames are ignored.
+- iOS does not allow web apps to change the volume, so the sleep timer pauses without fading out there.
 
 ## Roadmap
 

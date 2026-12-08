@@ -68,6 +68,10 @@ export class HtmlAudioEngine implements AudioEngine {
     this.audio.currentTime = clamp(positionSec, 0, duration ?? Number.POSITIVE_INFINITY);
   }
 
+  setVolume(volume: number): void {
+    this.audio.volume = Math.min(1, Math.max(0, volume));
+  }
+
   setPlaybackRate(rate: number): void {
     const safe = clampPlaybackRate(rate);
     this.audio.defaultPlaybackRate = safe;
