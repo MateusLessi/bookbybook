@@ -6,6 +6,10 @@ import {
   DexieLibraryRepository,
   DexiePlaybackRepository,
 } from '../infrastructure/db/dexieRepositories';
+import { LocalSyncBridge, type BridgeDeps } from '../application/syncBridge';
+import { SyncEngine } from '../application/syncEngine';
+import { withSyncMarks } from '../application/syncMarks';
+import { DexieSyncStore } from '../infrastructure/sync/dexieSyncStore';
 import { DexieSettingsRepository } from '../infrastructure/db/dexieSettingsRepository';
 import { quickFingerprint } from '../infrastructure/storage/fingerprint';
 import { IndexedDbFileStore } from '../infrastructure/storage/indexedDbFileStore';
@@ -25,15 +29,44 @@ const clock: Clock = { now: () => Date.now() };
 const opfs = isOpfsWritableSupported() ? new OpfsFileStore() : null;
 const idb = new IndexedDbFileStore(db);
 
+// Repositories as stored. Sync applies remote changes through these.
+const base = {
+  library: new DexieLibraryRepository(db),
+  playback: new DexiePlaybackRepository(db),
+  texts: new DexieTextRepository(db),
+  bookmarks: new DexieBookmarkRepository(db),
+};
+
+/** Overridden by the player to ask before jumping to another device's position. */
+const syncHooks: { beforePlaybackApply?: BridgeDeps['beforePlaybackApply'] } = {};
+const bridge = new LocalSyncBridge({
+  ...base,
+  clock,
+  beforePlaybackApply: (editionId, remote) => syncHooks.beforePlaybackApply?.(editionId, remote) ?? true,
+});
+const syncStore = new DexieSyncStore(db);
+const sync = new SyncEngine({
+  store: syncStore,
+  bridge,
+  clock,
+  nodeId: () => crypto.randomUUID().slice(0, 8),
+});
+
+// What the app uses: every local change of synced data is recorded for the next sync.
+const repos = withSyncMarks(base, bridge, (kind, key) => {
+  void sync.markLocal(kind, key);
+});
+
 export const container = {
   db,
   clock,
-  library: new DexieLibraryRepository(db),
-  playback: new DexiePlaybackRepository(db),
+  ...repos,
   settings: new DexieSettingsRepository(db),
   covers: new DexieCoverStore(db),
-  bookmarks: new DexieBookmarkRepository(db),
-  texts: new DexieTextRepository(db),
+  sync,
+  syncStore,
+  syncBridge: bridge,
+  syncHooks,
   fileStore: (opfs ?? idb) as FileStore,
   fileStoreFor: (backend: StorageBackend): FileStore => (backend === 'opfs' && opfs ? opfs : idb),
   fingerprint: quickFingerprint,

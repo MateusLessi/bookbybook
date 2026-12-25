@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
+import type { StoredRecord } from '../../application/syncEngine';
 import type {
   AudioFile,
   Bookmark,
@@ -19,6 +20,11 @@ export interface StoredBlob {
 export interface StoredCover {
   id: string;
   blob: Blob;
+}
+
+export interface StoredSyncRecord extends StoredRecord {
+  /** `${kind}:${key}` */
+  id: string;
 }
 
 export interface SettingRow {
@@ -43,6 +49,8 @@ export class BookByBookDatabase extends Dexie {
   documents!: EntityTable<TextDocument, 'id'>;
   readingStates!: EntityTable<ReadingState, 'editionId'>;
   chapterLinks!: EntityTable<ChapterLinks, 'workId'>;
+  syncRecords!: EntityTable<StoredSyncRecord, 'id'>;
+  syncMeta!: EntityTable<SettingRow, 'key'>;
 
   constructor(name = 'bookbybook') {
     super(name);
@@ -89,6 +97,12 @@ export class BookByBookDatabase extends Dexie {
       documents: 'id, editionId, &fingerprint',
       readingStates: 'editionId, updatedAt',
       chapterLinks: 'workId',
+    });
+
+    // v5 — sync (Phase 4): last known state of each synced record, plus clock and cursor.
+    this.version(5).stores({
+      syncRecords: 'id',
+      syncMeta: 'key',
     });
   }
 }

@@ -55,14 +55,14 @@ async function seedV1(name: string) {
   v1.close();
 }
 
-describe('database migration v1 → v3 (Book → Work + audio Edition, covers, bookmarks)', () => {
+describe('database migration v1 → latest (Book → Work + audio Edition, then new tables)', () => {
   it('keeps every book, file, progress and blob', async () => {
     const name = 'migration-v1-v3';
     await seedV1(name);
 
     const db = new BookByBookDatabase(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
 
     const works = await db.works.orderBy('id').toArray();
     expect(works).toEqual([
@@ -115,6 +115,8 @@ describe('database migration v1 → v3 (Book → Work + audio Edition, covers, b
       'playbackStates',
       'readingStates',
       'settings',
+      'syncMeta',
+      'syncRecords',
       'works',
     ]);
     db.close();
@@ -124,14 +126,14 @@ describe('database migration v1 → v3 (Book → Work + audio Edition, covers, b
   it('opens an empty database directly at the latest version', async () => {
     const db = new BookByBookDatabase('fresh-v2');
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await db.works.count()).toBe(0);
     db.close();
     await Dexie.delete('fresh-v2');
   });
 });
 
-describe('database migration v2 → latest (v3 covers/bookmarks, v4 text editions)', () => {
+describe('database migration v2 → latest (v3 covers/bookmarks, v4 text editions, v5 sync)', () => {
   it('adds coverId to existing works and creates empty covers/bookmarks tables', async () => {
     const name = 'migration-v2-v3';
     const v2 = new Dexie(name);
@@ -150,7 +152,7 @@ describe('database migration v2 → latest (v3 covers/bookmarks, v4 text edition
 
     const db = new BookByBookDatabase(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await db.works.get('w1')).toEqual({
       id: 'w1',
       title: 'Livro',

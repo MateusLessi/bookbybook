@@ -1,3 +1,6 @@
+import type { StoredRecord, SyncStore, SyncTransport } from '../../src/application/syncEngine';
+import type { Hlc } from '../../src/domain/hlc';
+import { recordId, type SyncRecord } from '../../src/domain/sync';
 import type {
   AudioEngine,
   AudioEngineEvent,
@@ -207,5 +210,59 @@ export class InMemoryTexts implements TextRepository {
     this.readings.delete(edition.id);
     this.links.delete(edition.workId);
     this.library.editions.delete(edition.id);
+  }
+}
+
+export class MemorySyncServer implements SyncTransport {
+  rows: (SyncRecord & { seq: number })[] = [];
+  seq = 0;
+  async push(records: SyncRecord[]) {
+    for (const r of records) {
+      const i = this.rows.findIndex((x) => x.kind === r.kind && x.key === r.key);
+      if (i >= 0 && this.rows[i]!.hlc >= r.hlc) continue; // keep the higher HLC
+      if (i >= 0) this.rows.splice(i, 1);
+      this.rows.push({ ...r, seq: ++this.seq });
+    }
+  }
+  async pull(cursor: string | null, limit: number) {
+    const after = Number(cursor ?? 0);
+    const page = this.rows
+      .filter((r) => r.seq > after)
+      .sort((a, b) => a.seq - b.seq)
+      .slice(0, limit);
+    return {
+      records: page.map(({ kind, key, hlc, deleted, data }) => ({ kind, key, hlc, deleted, data })),
+      cursor: page.length ? String(page.at(-1)!.seq) : cursor,
+    };
+  }
+}
+
+export class MemorySyncStore implements SyncStore {
+  clock: Hlc | null = null;
+  records = new Map<string, StoredRecord>();
+  cursor: string | null = null;
+  async getClock() {
+    return this.clock;
+  }
+  async saveClock(c: Hlc) {
+    this.clock = c;
+  }
+  async get(id: string) {
+    return this.records.get(id);
+  }
+  async put(rs: StoredRecord[]) {
+    rs.forEach((r) => this.records.set(recordId(r), r));
+  }
+  async listUnpushed() {
+    return [...this.records.values()].filter((r) => r.hlc > r.pushedHlc);
+  }
+  async listUnapplied() {
+    return [...this.records.values()].filter((r) => !r.applied);
+  }
+  async getCursor() {
+    return this.cursor;
+  }
+  async setCursor(c: string | null) {
+    this.cursor = c;
   }
 }
