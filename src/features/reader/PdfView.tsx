@@ -95,11 +95,15 @@ export function PdfView({ data }: { data: Uint8Array }) {
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        // The page is the one under a probe a bit below the top, so a page that
+        // grows slightly as it renders (A4 vs Letter) does not flip it back.
         const y = window.scrollY + 8;
+        const probe = window.scrollY + Math.min(200, window.innerHeight / 3);
         let found: TextLocation = { section: 0, offset: 0 };
         pages.current.forEach((p, i) => {
-          if (p && absoluteTop(p) <= y) {
-            found = { section: i, offset: Math.min(1, (y - absoluteTop(p)) / p.offsetHeight) };
+          if (p && absoluteTop(p) <= probe) {
+            const offset = (y - absoluteTop(p)) / p.offsetHeight;
+            found = { section: i, offset: Math.min(1, Math.max(0, offset)) };
           }
         });
         report(found);
