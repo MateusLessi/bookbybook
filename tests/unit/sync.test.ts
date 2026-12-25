@@ -149,3 +149,35 @@ describe('SyncEngine', () => {
     expect(phone.data.get('work:book')).toEqual(tablet.data.get('work:book'));
   });
 });
+
+describe('markExisting (data from before sync was turned on)', () => {
+  it('an old local position does not beat a newer one from another device', async () => {
+    const server = new MemorySyncServer();
+    const a = new Device('a', 2_000_000);
+    const b = new Device('b', 2_000_000);
+    a.data.set('playback:book', { positionSec: 500 });
+    await a.engine.markLocal('playback', 'book');
+    await a.engine.sync(server);
+    // b listened long ago (changedAt 1_000_000) and only now signs in.
+    b.data.set('playback:book', { positionSec: 10 });
+    await b.engine.markExisting([{ kind: 'playback', key: 'book', changedAt: 1_000_000 }]);
+    await b.engine.sync(server);
+    await a.engine.sync(server);
+    expect(a.data.get('playback:book')).toEqual({ positionSec: 500 });
+    expect(b.data.get('playback:book')).toEqual({ positionSec: 500 });
+  });
+
+  it('a newer local position is pushed', async () => {
+    const server = new MemorySyncServer();
+    const a = new Device('a', 2_000_000);
+    const b = new Device('b', 2_000_000);
+    a.data.set('playback:book', { positionSec: 500 });
+    await a.engine.markLocal('playback', 'book');
+    await a.engine.sync(server);
+    b.data.set('playback:book', { positionSec: 900 });
+    await b.engine.markExisting([{ kind: 'playback', key: 'book', changedAt: 3_000_000 }]);
+    await b.engine.sync(server);
+    await a.engine.sync(server);
+    expect(a.data.get('playback:book')).toEqual({ positionSec: 900 });
+  });
+});

@@ -16,7 +16,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
-  "connect-src 'self'",
+  "connect-src 'self' https://*.supabase.co", // optional sync (only when configured and signed in)
   "font-src 'self' blob: data:",
   "worker-src 'self'",
   "manifest-src 'self'",

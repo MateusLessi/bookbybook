@@ -19,6 +19,7 @@ import { PlayerView } from '../features/player/PlayerView';
 import { usePlayer } from '../features/player/playerStore';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { useSettings } from '../features/settings/settingsStore';
+import { useSync } from '../features/sync/syncStore';
 import { StorageScreen } from '../features/storage/StorageScreen';
 import type { MessageKey } from '../i18n/translate';
 import { cx } from '../ui/cx';
@@ -56,6 +57,7 @@ export function App() {
   useEffect(() => {
     void useSettings.getState().load();
     void useLibrary.getState().refresh();
+    void useSync.getState().start();
   }, []);
   useEffect(() => {
     if (wide) usePlayer.getState().setExpanded(false);

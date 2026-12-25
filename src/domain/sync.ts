@@ -8,6 +8,11 @@
  */
 export type SyncKind = 'work' | 'playback' | 'reading' | 'bookmark';
 
+const KINDS: readonly string[] = ['work', 'playback', 'reading', 'bookmark'];
+export function isSyncKind(value: unknown): value is SyncKind {
+  return typeof value === 'string' && KINDS.includes(value);
+}
+
 export interface SyncRecord {
   kind: SyncKind;
   /** Stable across devices: a file fingerprint, or a bookmark UUID. */

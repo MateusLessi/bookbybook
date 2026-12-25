@@ -2,6 +2,9 @@ import { X } from 'lucide-react';
 import { useLibrary } from '../features/library/libraryStore';
 import { usePlayer } from '../features/player/playerStore';
 import { useSettings } from '../features/settings/settingsStore';
+import { useSync } from '../features/sync/syncStore';
+import { formatClock } from '../domain/progress';
+import { Button } from '../ui/Button';
 import type { MessageKey } from '../i18n/translate';
 import { IconButton } from '../ui/Button';
 
@@ -12,6 +15,8 @@ export function Toasts() {
   const dismiss = useLibrary((s) => s.dismissImportResult);
   const playerError = usePlayer((s) => s.error);
   const dismissPlayerError = usePlayer((s) => s.dismissError);
+  const offer = useSync((s) => s.offer);
+  const chapters = usePlayer((s) => s.chapters);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-30 flex flex-col items-center gap-2 px-4">
@@ -33,6 +38,27 @@ export function Toasts() {
           </IconButton>
         </div>
       )}
+      {offer && (
+        <div
+          role="status"
+          className="pointer-events-auto flex max-w-lg flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm shadow-lg"
+        >
+          <p>
+            {t('sync.offer', {
+              position: formatClock(offer.positionSec),
+              chapter: chapterNumber(chapters, offer.fileId),
+            })}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => useSync.getState().dismissOffer()}>
+              {t('sync.offerStay')}
+            </Button>
+            <Button type="button" variant="primary" onClick={() => void useSync.getState().acceptOffer()}>
+              {t('sync.offerGo')}
+            </Button>
+          </div>
+        </div>
+      )}
       {playerError && (
         <div
           role="alert"
@@ -46,4 +72,9 @@ export function Toasts() {
       )}
     </div>
   );
+}
+
+function chapterNumber(chapters: { fileId: string }[], fileId: string): number {
+  const i = chapters.findIndex((c) => c.fileId === fileId);
+  return i < 0 ? 1 : i + 1;
 }

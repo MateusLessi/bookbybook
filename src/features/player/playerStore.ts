@@ -14,6 +14,7 @@ import { useSettings } from '../settings/settingsStore';
 const IDLE: AudioEngineSnapshot = { playing: false, positionSec: 0, durationSec: null, playbackRate: 1 };
 
 export interface ChapterInfo {
+  fileId: string;
   name: string;
   durationSec: number | null;
 }
@@ -52,7 +53,11 @@ let unbindMediaSession: (() => void) | null = null;
 let sleepTimer: SleepTimer | null = null;
 
 const toInfo = (files: readonly AudioFile[]): ChapterInfo[] =>
-  files.map((f) => ({ name: f.originalName.replace(/\.[^.]+$/, ''), durationSec: f.durationSec }));
+  files.map((f) => ({
+    fileId: f.id,
+    name: f.originalName.replace(/\.[^.]+$/, ''),
+    durationSec: f.durationSec,
+  }));
 
 /** Title, author and artwork for the OS media controls: the book's cover when it has one, else the app icon. */
 export async function mediaMetadataOf(work: Work): Promise<MediaMetadataInfo> {

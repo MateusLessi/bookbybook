@@ -24,8 +24,8 @@ export interface RunningServer {
  * Serves dist/ on an ephemeral port under BASE_PATH (default "/"), like the
  * production host would. `close()` really stops it (no network).
  */
-export async function serveDist(port = 0): Promise<RunningServer> {
-  const root = resolve('dist');
+export async function serveDist(port = 0, dir = 'dist'): Promise<RunningServer> {
+  const root = resolve(dir);
   const base = process.env.BASE_PATH ?? '/';
   const server: Server = createServer((req, res) => void handle(req, res));
   async function handle(req: IncomingMessage, res: ServerResponse) {

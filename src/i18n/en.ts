@@ -173,4 +173,30 @@ export const en: Record<MessageKey, string> = {
   'install.title': 'Install BookByBook before importing',
   'install.ios':
     'In Safari, tap Share and then “Add to Home Screen”. Open it from the icon and import there: the installed app keeps files separately from Safari.',
+  'sync.title': 'Sync between devices',
+  'sync.privacy':
+    'Optional. Sends only where you stopped, bookmarks and edited titles. Audio and book files never leave the device.',
+  'sync.unavailable':
+    'This build has no sync server configured. Everything keeps working on this device only.',
+  'sync.email': 'E-mail',
+  'sync.signIn': 'Sign in',
+  'sync.signedInAs': 'Signed in as {email}',
+  'sync.now': 'Sync now',
+  'sync.signOut': 'Sign out',
+  'sync.signOutHint': 'Signing out deletes nothing on this device.',
+  'sync.status.idle': 'Synced',
+  'sync.status.syncing': 'Syncing…',
+  'sync.status.offline': 'Offline. Syncs when the connection is back.',
+  'sync.status.error': 'Could not sync. Try again in a few minutes.',
+  'sync.lastAt': 'Last time: {time}',
+  'sync.failed': 'That did not work: {message}',
+  'sync.offer': 'On another device you stopped at {position} (chapter {chapter}). Go there?',
+  'sync.offerGo': 'Go there',
+  'sync.offerStay': 'Stay here',
+  'sync.password': 'Password',
+  'sync.signUp': 'Create account',
+  'sync.haveAccount': 'I have an account',
+  'sync.noAccount': 'Create an account',
+  'sync.confirmEmail':
+    'Account created. Open the link sent to {email} to confirm, then sign in here with your password.',
 };

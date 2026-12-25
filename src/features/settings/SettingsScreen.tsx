@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SKIP_OPTIONS_SEC, type Language, type ThemePreference } from '../../domain/settings';
 import { PLAYBACK_RATES as RATES } from '../../domain/progress';
+import { SyncSection } from '../sync/SyncSection';
 import { useSettings } from './settingsStore';
 
 const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
@@ -96,6 +97,8 @@ export function SettingsScreen() {
           </Select>
         </Row>
       </div>
+
+      <SyncSection />
 
       <div>
         <h2 className="mb-1 font-medium">{t('settings.about')}</h2>

@@ -176,6 +176,32 @@ export const ptBR = {
   'install.title': 'Instale o BookByBook antes de importar',
   'install.ios':
     'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra pelo ícone e importe por lá: o app instalado guarda os arquivos separado do Safari.',
+  'sync.title': 'Sincronização entre aparelhos',
+  'sync.privacy':
+    'Opcional. Envia só o ponto onde você parou, marcadores e títulos editados. Arquivos de áudio e livros nunca saem do aparelho.',
+  'sync.unavailable':
+    'Esta versão não tem um servidor de sincronização configurado. Tudo continua funcionando só neste aparelho.',
+  'sync.email': 'E-mail',
+  'sync.signIn': 'Entrar',
+  'sync.signedInAs': 'Conectado como {email}',
+  'sync.now': 'Sincronizar agora',
+  'sync.signOut': 'Sair',
+  'sync.signOutHint': 'Sair não apaga nada neste aparelho.',
+  'sync.status.idle': 'Sincronizado',
+  'sync.status.syncing': 'Sincronizando…',
+  'sync.status.offline': 'Sem internet. Sincroniza quando a conexão voltar.',
+  'sync.status.error': 'Não foi possível sincronizar. Tenta de novo em alguns minutos.',
+  'sync.lastAt': 'Última vez: {time}',
+  'sync.failed': 'Não deu certo: {message}',
+  'sync.offer': 'Em outro aparelho você parou em {position} (capítulo {chapter}). Ir para lá?',
+  'sync.offerGo': 'Ir para lá',
+  'sync.offerStay': 'Ficar aqui',
+  'sync.password': 'Senha',
+  'sync.signUp': 'Criar conta',
+  'sync.haveAccount': 'Já tenho conta',
+  'sync.noAccount': 'Criar uma conta',
+  'sync.confirmEmail':
+    'Conta criada. Abra o link que chegou em {email} para confirmar e depois entre aqui com a senha.',
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

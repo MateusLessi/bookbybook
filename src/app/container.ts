@@ -10,6 +10,7 @@ import { LocalSyncBridge, type BridgeDeps } from '../application/syncBridge';
 import { SyncEngine } from '../application/syncEngine';
 import { withSyncMarks } from '../application/syncMarks';
 import { DexieSyncStore } from '../infrastructure/sync/dexieSyncStore';
+import { SupabaseSync, supabaseConfigFromEnv } from '../infrastructure/sync/supabaseSync';
 import { DexieSettingsRepository } from '../infrastructure/db/dexieSettingsRepository';
 import { quickFingerprint } from '../infrastructure/storage/fingerprint';
 import { IndexedDbFileStore } from '../infrastructure/storage/indexedDbFileStore';
@@ -38,13 +39,15 @@ const base = {
 };
 
 /** Overridden by the player to ask before jumping to another device's position. */
-const syncHooks: { beforePlaybackApply?: BridgeDeps['beforePlaybackApply'] } = {};
+const syncHooks: Pick<BridgeDeps, 'beforePlaybackApply' | 'beforeReadingApply'> = {};
 const bridge = new LocalSyncBridge({
   ...base,
   clock,
   beforePlaybackApply: (editionId, remote) => syncHooks.beforePlaybackApply?.(editionId, remote) ?? true,
+  beforeReadingApply: (editionId) => syncHooks.beforeReadingApply?.(editionId) ?? true,
 });
 const syncStore = new DexieSyncStore(db);
+const supabaseConfig = supabaseConfigFromEnv(import.meta.env);
 const sync = new SyncEngine({
   store: syncStore,
   bridge,
@@ -67,6 +70,8 @@ export const container = {
   syncStore,
   syncBridge: bridge,
   syncHooks,
+  /** Null when this build has no sync server configured. */
+  remote: supabaseConfig ? new SupabaseSync(supabaseConfig) : null,
   fileStore: (opfs ?? idb) as FileStore,
   fileStoreFor: (backend: StorageBackend): FileStore => (backend === 'opfs' && opfs ? opfs : idb),
   fingerprint: quickFingerprint,

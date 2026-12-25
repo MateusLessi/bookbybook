@@ -24,3 +24,5 @@ Only results actually executed are recorded. "—" means not tested yet.
 | TXT and PDF readers | ✅ 2026-12-08 | — | — | — | — |
 | Read here / listen here (chapter level) | ✅ 2026-12-08 | — | — | — | — |
 | Large PDF (hundreds of pages) memory | not tested | — | — | — | — |
+| Sync: sign in, progress to another device, "go there" prompt (fake Supabase) | ✅ 2026-12-25 | — | — | — | — |
+| Sync with the real Supabase project | not tested (needs the project) | — | — | — | — |

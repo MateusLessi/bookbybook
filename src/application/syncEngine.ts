@@ -80,6 +80,22 @@ export class SyncEngine {
     ]);
   }
 
+  /**
+   * Records data that existed before sync was turned on. Its clock is the
+   * time of the change itself, so an older position here never beats a newer
+   * one already synced from another device.
+   */
+  async markExisting(records: { kind: SyncKind; key: string; changedAt: number }[]): Promise<void> {
+    const node = (await this.now()).node;
+    const out: StoredRecord[] = [];
+    for (const { kind, key, changedAt } of records) {
+      if (await this.deps.store.get(recordId({ kind, key }))) continue;
+      const hlc = encodeHlc({ wall: Math.max(0, Math.floor(changedAt)), counter: 0, node });
+      out.push({ kind, key, hlc, deleted: false, data: null, pushedHlc: '', applied: true });
+    }
+    await this.deps.store.put(out);
+  }
+
   /** Push local changes, then pull remote ones. Concurrent calls share one run. */
   sync(transport: SyncTransport): Promise<SyncReport> {
     this.running ??= this.run(transport).finally(() => {

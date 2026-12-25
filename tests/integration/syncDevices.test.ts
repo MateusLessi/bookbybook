@@ -61,7 +61,7 @@ async function device(name: string, time: number) {
     await new Promise((r) => setTimeout(r, 0));
     await Promise.all(marks);
   };
-  return { db, clock, repos, engine, settle, name };
+  return { db, clock, repos, engine, settle, name, bridge };
 }
 
 describe('sync between two devices (IndexedDB on both sides)', () => {
@@ -130,5 +130,33 @@ describe('sync between two devices (IndexedDB on both sides)', () => {
     expect(await phone.engine.sync(server)).toMatchObject({ pushed: 0 });
     await tablet.engine.sync(server);
     expect(await tablet.repos.library.getWork('tablet-work')).toMatchObject({ title: 'Livro' });
+  });
+
+  it('signing in later uploads what the device already had, without beating newer progress', async () => {
+    const server = new MemorySyncServer();
+    const phone = await device('phone', 1_000_000);
+    const tablet = await device('tablet', 1_000_000);
+    const state = (ed: string, file: string, positionSec: number, updatedAt: number) => ({
+      editionId: ed,
+      fileId: file,
+      positionSec,
+      durationSec: 600,
+      playbackRate: 1,
+      completed: false,
+      updatedAt,
+    });
+    // Saved before sync existed (written straight to the database).
+    await phone.db.playbackStates.put(state('phone-ed', 'phone-file-0', 100, 500_000));
+    await tablet.db.playbackStates.put(state('tablet-ed', 'tablet-file-1', 400, 900_000));
+    for (const d of [phone, tablet]) {
+      await d.engine.markExisting(await d.bridge.existing());
+      await d.engine.sync(server);
+    }
+    await phone.engine.sync(server);
+    expect(await phone.repos.playback.get('phone-ed')).toMatchObject({
+      fileId: 'phone-file-1',
+      positionSec: 400,
+    });
+    expect(await tablet.repos.playback.get('tablet-ed')).toMatchObject({ positionSec: 400 });
   });
 });

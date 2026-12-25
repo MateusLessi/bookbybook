@@ -32,6 +32,15 @@ export interface BridgeDeps {
    * may then offer to jump).
    */
   beforePlaybackApply?: (editionId: string, remote: PlaybackState) => boolean;
+  /** Same for the reading position of a text open in the reader. */
+  beforeReadingApply?: (editionId: string) => boolean;
+}
+
+/** A record that exists locally, with the time of its last change. */
+export interface ExistingRecord {
+  kind: SyncKind;
+  key: string;
+  changedAt: number;
 }
 
 /**
@@ -53,6 +62,34 @@ export class LocalSyncBridge implements SyncBridge {
 
   async playbackKey(editionId: string): Promise<string | null> {
     return (await this.deps.library.filesOf(editionId))[0]?.fingerprint ?? null;
+  }
+
+  /**
+   * Everything worth syncing that this device already has, for the first sync
+   * after signing in. Unedited books (title from tags) are left out.
+   */
+  async existing(): Promise<ExistingRecord[]> {
+    const out: ExistingRecord[] = [];
+    for (const work of await this.deps.library.listWorks()) {
+      const key = await this.workKey(work.id);
+      if (key && work.updatedAt > work.createdAt) out.push({ kind: 'work', key, changedAt: work.updatedAt });
+      for (const edition of await this.deps.library.editionsOf(work.id)) {
+        if (edition.kind === 'audio') {
+          const state = await this.deps.playback.get(edition.id);
+          const pkey = await this.playbackKey(edition.id);
+          if (state && pkey) out.push({ kind: 'playback', key: pkey, changedAt: state.updatedAt });
+        } else {
+          const doc = await this.deps.texts.documentOf(edition.id);
+          const reading = await this.deps.texts.getReading(edition.id);
+          if (doc && reading)
+            out.push({ kind: 'reading', key: doc.fingerprint, changedAt: reading.updatedAt });
+        }
+      }
+    }
+    for (const b of await this.deps.bookmarks.listAll()) {
+      out.push({ kind: 'bookmark', key: b.id, changedAt: b.updatedAt });
+    }
+    return out;
   }
 
   /** Work (and its audio edition, if any) for a work key. */
@@ -166,6 +203,7 @@ export class LocalSyncBridge implements SyncBridge {
         if (!data || record.deleted) return 'applied';
         const doc = await this.deps.texts.findDocumentByFingerprint(record.key);
         if (!doc) return 'missing';
+        if (this.deps.beforeReadingApply?.(doc.editionId) === false) return 'applied';
         await this.deps.texts.saveReading({
           editionId: doc.editionId,
           location: { section: data.section, offset: data.offset },

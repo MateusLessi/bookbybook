@@ -44,3 +44,21 @@ test('settings persist across reloads: language and theme', async ({ page }) => 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await server.close();
 });
+
+test('sync is optional: without a configured server it says so and nothing leaves the device', async ({
+  page,
+}) => {
+  const server = await serveDist();
+  const outside: string[] = [];
+  page.on('request', (r) => {
+    if (!r.url().startsWith(server.url) && !r.url().startsWith('data:') && !r.url().startsWith('blob:'))
+      outside.push(r.url());
+  });
+  await page.goto(`${server.url}#/settings`);
+  const section = page.getByRole('region', { name: 'Sincronização entre aparelhos' });
+  await expect(section).toContainText('não tem um servidor de sincronização configurado');
+  await expect(section).toContainText('Arquivos de áudio e livros nunca saem do aparelho');
+  await expect(section.getByRole('textbox')).toHaveCount(0);
+  expect(outside).toEqual([]);
+  await server.close();
+});

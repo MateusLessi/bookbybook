@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Phase 4: optional sync between devices with Supabase (free plan). Where you stopped (audio and text), speed, bookmarks and edited titles sync; audio and book files never do. Hybrid logical clocks with last-writer-wins per record, books matched by file fingerprint, asks before jumping when another device is somewhere else in the open book. E-mail and password sign-in; setup guide in docs/sync-setup.md. IndexedDB schema v5.
 - Phase 3.5: read and listen. Import EPUB/PDF/TXT (new book or attached to an audiobook), offline reader with contents, text size and saved position; chapter-level switch between reading and listening with automatic matching and manual correction. IndexedDB schema v4.
 - Phase 3: embedded metadata (ID3v2.3/2.4, MP4 iTunes atoms) for title, author and cover, with covers shown in the library, player and lock-screen artwork; edit title, author, description and cover; bookmarks with notes, search and Markdown export; sleep timer (minutes of listening or end of chapter).
 - IndexedDB schema v3 (covers and bookmarks tables) with migration test.

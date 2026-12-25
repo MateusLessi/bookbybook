@@ -3,9 +3,9 @@
 # BookByBook
 
 **An offline-first, local-first audiobook player for the files you already own.**
-Install it as a PWA on iOS, Android and desktop, listen without a connection, and (later) continue on another device right where you stopped. No subscription, no uploads of your audio.
+Install it as a PWA on iOS, Android and desktop, listen without a connection, and (optionally) continue on another device right where you stopped. No subscription, no uploads of your audio.
 
-> **Status: Phase 1 — foundation.** Usable for listening to single-file audiobooks offline on one device. Chapters, bookmarks and cross-device sync come in later phases (see Roadmap).
+> **Status: Phase 4 — optional sync.** Audiobooks with chapters, bookmarks, read-along with your own EPUB/PDF/TXT, and optional sync of progress between devices. Not yet validated on all physical devices (see the compatibility matrix).
 >
 > **Try it:** https://mateuslessi.github.io/bookbybook/ (install it as an app; your files stay on your device).
 
@@ -25,6 +25,7 @@ Install it as a PWA on iOS, Android and desktop, listen without a connection, an
 - Edit a book's title, author, description and cover (a chosen image is re-encoded on the device to at most 800 px, which also strips EXIF/GPS data).
 - Bookmarks with notes: add from the player at the current chapter/position, search (case- and accent-insensitive), tap to jump, export as Markdown (share sheet on phones and tablets, download on computers).
 - Read and listen: import EPUB, PDF or TXT files you own (no DRM), as a new book or attached to an audiobook. The reader saves your position, has contents and text size, and "Read from here" / "Listen from here" switch between text and audio at chapter level (automatic matching with manual correction).
+- Optional sync between devices (Supabase free plan, e-mail and password): where you stopped, speed, bookmarks and edited titles. Audio and book files never leave the device. If another device stopped elsewhere in the book you have open, the app asks before moving. Setup: [`docs/sync-setup.md`](docs/sync-setup.md).
 - Sleep timer: 5–60 minutes of listening time or end of chapter; fades out the volume where the platform allows it.
 
 ## Architecture
@@ -80,10 +81,12 @@ Test audio is synthetic (generated sine tones). Never commit personal audiobooks
 
 - Not yet validated on physical devices (iPhone, Android tablet, Windows). See the compatibility checklist in the Phase 0 analysis.
 - Duplicate detection uses a fast fingerprint (size + first and last 1 MiB), not a full SHA-256.
-- Chapters embedded inside a single M4B file are not read yet: a single M4B plays as one long chapter. Sync and statistics are planned for later phases.
+- Chapters embedded inside a single M4B file are not read yet: a single M4B plays as one long chapter. Statistics are planned for a later phase.
 - Tag reading covers the common frames only (title, artist, album artist, album, front cover); ID3v2.2 and compressed/encrypted frames are ignored.
 - PDF pages are drawn as images: no text selection, search or screen-reader text yet. Fonts not embedded in a PDF use system fallbacks; JPEG 2000 images may not render.
 - EPUB is shown one chapter file at a time in scroll mode (no pagination); fixed-layout EPUBs and EPUB 3 Media Overlays are not supported yet. Text-audio sync is per chapter, not per sentence.
+- Sync needs the same files imported on each device (books are matched by content). Concurrent edits of the same item on two devices keep the latest one. Free Supabase projects pause after about a week without use. There is no in-app password reset yet.
+- The sync E2E test runs against a fake Supabase; the real service is tested by hand.
 - iOS does not allow web apps to change the volume, so the sleep timer pauses without fading out there.
 
 ## Roadmap
