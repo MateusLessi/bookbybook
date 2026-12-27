@@ -20,7 +20,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:e2e-sync": "vite build --outDir dist-e2e-sync --mode e2e-sync"
+    "build:e2e-sync": "vite build --outDir dist-e2e-sync --mode e2e-sync",
+    "build:pages": "tsc -b && vite build --mode pages"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

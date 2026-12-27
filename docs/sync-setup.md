@@ -20,7 +20,7 @@ Optional, for a personal deployment: after creating your own account in the app,
 ## 3. Give the values to the build
 In **Project Settings → API Keys** copy the **Project URL** (`https://<id>.supabase.co`) and the **Publishable key** (`sb_publishable_…`). Never use the secret key.
 
-- GitHub Pages deploy: repository **Settings → Secrets and variables → Actions → Variables**, create `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then re-run the deploy workflow.
+- GitHub Pages deploy: put both values in `.env.pages` (committed; the deploy runs `npm run build:pages`). Forks should replace them with their own project or delete the file.
 - Local development: copy `.env.example` to `.env.local` and fill both values.
 
 ## 4. Use it
